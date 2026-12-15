@@ -98,7 +98,10 @@ def render_report(
         f"{condition_lines}\n"
         "## 集計\n\n"
         f"{render_summary_table(rows)}\n"
-        "費用の見積もりは、記録されたトークン数に `pricing.json` の料金を掛けた値で、請求額ではない。\n\n"
+        "- 応答時間、トークン数、費用の見積もりは、成功した実行だけから求めている。"
+        "実行回数は失敗を含む。\n"
+        "- 費用の見積もりは、記録されたトークン数に `pricing.json` の料金を掛けた値で、請求額ではない。"
+        "失敗した実行が消費したトークンを含まない。\n\n"
         "## 出力\n\n"
         f"{render_outputs(records)}"
     )

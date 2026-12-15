@@ -75,6 +75,8 @@ def run_task(
         try:
             response = client.converse(**request)
         except Exception as exc:  # noqa: BLE001 - 1 つのモデルの失敗で比較の全体を止めない
+            # 失敗した呼び出しの待ち時間も応答時間に含める。
+            elapsed += clock() - started
             return failed(_error_code(exc), str(exc))
         elapsed += clock() - started
         turns += 1

@@ -41,3 +41,20 @@ def test_text_without_sensitive_values_is_unchanged():
 
 def test_redact_none_returns_none():
     assert redact(None) is None
+
+
+def test_redact_value_replaces_strings_inside_nested_structures_only():
+    from ergo_bench.redact import redact_value
+
+    value = {
+        "elapsed_seconds": 0.000244140625,
+        "tokens": 123456789012,
+        "error_message": f"arn:aws:iam::{ACCOUNT}:user/x",
+        "items": [f"id {ACCOUNT}", 1.5, None, True],
+    }
+    assert redact_value(value) == {
+        "elapsed_seconds": 0.000244140625,
+        "tokens": 123456789012,
+        "error_message": "arn:aws:iam::123456789012:user/x",
+        "items": ["id 123456789012", 1.5, None, True],
+    }

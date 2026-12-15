@@ -25,7 +25,14 @@
       "applies_to": "us-east-1, us-east-2, us-west-2",
       "source": "https://aws.amazon.com/bedrock/pricing/"
     },
+    "deepseek.v3.2": {
+      "input": "0.62",
+      "output": "1.85",
+      "applies_to": "us-east-1, us-east-2, us-west-2",
+      "source": "https://aws.amazon.com/bedrock/pricing/"
+    },
     "zai.glm-5": {
+      "note": "ライフサイクルが Legacy（2026-10-25 から）。新規の利用者は使い始められない。",
       "input": "1.00",
       "output": "3.20",
       "applies_to": "us-east-1, us-east-2, us-west-2",

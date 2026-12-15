@@ -78,6 +78,9 @@ def _rate(model_id: str, entry: Mapping[str, Any], key: str, *, required: bool) 
         value = Decimal(str(raw))
     except InvalidOperation as exc:
         raise ValueError(f"{model_id}: '{key}' is not a number: {raw!r}") from exc
+    # NaN と無限大は Decimal への変換に成功するため、大小の比較の前に除く。
+    if not value.is_finite():
+        raise ValueError(f"{model_id}: '{key}' must be a finite number: {raw!r}")
     if value < 0:
         raise ValueError(f"{model_id}: '{key}' must not be negative: {raw!r}")
     return value

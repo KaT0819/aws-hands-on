@@ -155,3 +155,19 @@ def test_run_task_keeps_usage_of_turns_completed_before_error():
     assert record.ok is False
     assert record.usage == Usage(11, 22)
     assert record.turns == 1
+
+
+def test_run_task_includes_time_spent_in_failed_call():
+    class SlowFailingClient:
+        def __init__(self, clock):
+            self.clock = clock
+
+        def converse(self, **kwargs):
+            self.clock.now += 10.0
+            raise TimeoutError("timed out")
+
+    clock = FakeClock(0.0)
+    record = run_task(SlowFailingClient(clock), "m1", QA, max_tokens=8192, clock=clock)
+    assert record.ok is False
+    assert record.elapsed_seconds == 10.0
+    assert record.turns == 0

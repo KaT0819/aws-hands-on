@@ -108,3 +108,9 @@ def test_output_cost_upper_bound_is_none_when_a_price_is_unknown():
 
     prices = {"a": Price(Decimal("1.00"), Decimal("3.00"))}
     assert output_cost_upper_bound(["a", "x"], calls_per_run=1, runs=1, max_tokens=10, prices=prices) is None
+
+
+@pytest.mark.parametrize("raw", ["NaN", "Infinity", "-Infinity", "sNaN"])
+def test_parse_price_table_rejects_non_finite_rate(raw):
+    with pytest.raises(ValueError, match="broken.model"):
+        parse_price_table({"models": {"broken.model": {"input": raw, "output": "1"}}})

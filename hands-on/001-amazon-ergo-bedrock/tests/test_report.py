@@ -137,3 +137,11 @@ def test_render_report_contains_conditions_table_and_redacted_outputs():
     assert "## 出力" in out
     assert account not in out
     assert "アカウント 123456789012 の出力" in out
+
+
+def test_render_report_states_that_statistics_cover_successful_runs_only():
+    from ergo_bench.report import render_report
+
+    out = render_report([row()], [run_record()], conditions={})
+    assert "成功した実行だけ" in out
+    assert "失敗した実行が消費したトークンを含まない" in out

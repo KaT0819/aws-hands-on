@@ -28,7 +28,7 @@ def test_bundled_price_table_is_valid_and_has_ergo_profiles():
 def test_write_results_redacts_raw_records(tmp_path):
     account = "9" * 12
     record = RunRecord(
-        model_id="m1", task_id="qa", ok=False, elapsed_seconds=0.1, usage=Usage(0, 0),
+        model_id="m1", task_id="qa", ok=False, elapsed_seconds=0.000244140625, usage=Usage(0, 0),
         turns=0, stop_reason=None, output_text="", error_code="AccessDeniedException",
         error_message=f"arn:aws:iam::{account}:user/x is not authorized",
     )
@@ -36,6 +36,7 @@ def test_write_results_redacts_raw_records(tmp_path):
     raw = (tmp_path / "raw" / "records.json").read_text(encoding="utf-8")
     assert account not in raw
     assert json.loads(raw)[0]["error_code"] == "AccessDeniedException"
+    assert json.loads(raw)[0]["elapsed_seconds"] == 0.000244140625
     assert (tmp_path / "report.md").read_text(encoding="utf-8") == "# 比較の結果\n"
 
 

@@ -23,7 +23,7 @@ from ergo_bench.metrics import RunRecord, summarize
 from decimal import Decimal
 
 from ergo_bench.pricing import load_price_table, output_cost_upper_bound
-from ergo_bench.redact import redact
+from ergo_bench.redact import redact_value
 from ergo_bench.report import render_report
 from ergo_bench.runner import DEFAULT_MAX_TURNS, run_task
 from ergo_bench.tasks import select_tasks
@@ -55,8 +55,9 @@ def parse_args(argv: list[str]) -> argparse.Namespace:
 def write_results(out_dir: Path, records: list[RunRecord], report: str) -> None:
     raw_dir = out_dir / "raw"
     raw_dir.mkdir(parents=True, exist_ok=True)
-    raw = json.dumps([asdict(r) for r in records], ensure_ascii=False, indent=2, default=str)
-    (raw_dir / "records.json").write_text(redact(raw) + "\n", encoding="utf-8")
+    # 数値を書き換えないよう、JSON にする前に文字列の値だけを置き換える。
+    raw = json.dumps(redact_value([asdict(r) for r in records]), ensure_ascii=False, indent=2)
+    (raw_dir / "records.json").write_text(raw + "\n", encoding="utf-8")
     (out_dir / "report.md").write_text(report, encoding="utf-8")
 
 
