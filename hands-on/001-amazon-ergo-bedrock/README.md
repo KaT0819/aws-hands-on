@@ -5,7 +5,8 @@ Amazon Ergo-1.0 を Amazon Bedrock の Converse API で呼び、同じ課題を�
 - 対象: Amazon Bedrock、Amazon Ergo-1.0
 - 仕様と料金を確かめた日: 2026-12-16
 - 記事の下書き: [article.md](article.md)
-- 状態: 準備中。AWS への呼び出しはまだ実行していません。
+- 作業の記録: [log.md](log.md)（失敗した試行を含む）
+- 状態: 準備中。モデルを呼び出して応答を得た実行は、まだありません。`hands-on` プロファイルの認証が通っていないためです（log.md の 07）。
 
 ## 目的
 
@@ -33,7 +34,7 @@ Amazon Ergo-1.0 を Amazon Bedrock の Converse API で呼び、同じ課題を�
         "arn:aws:bedrock:*:*:inference-profile/global.amazon.ergo-1.0",
         "arn:aws:bedrock:*::foundation-model/amazon.ergo-1.0",
         "arn:aws:bedrock:us-east-1::foundation-model/qwen.qwen3-coder-next",
-        "arn:aws:bedrock:us-east-1::foundation-model/zai.glm-5"
+        "arn:aws:bedrock:us-east-1::foundation-model/deepseek.v3.2"
       ]
     }
   ]
@@ -50,7 +51,9 @@ Ergo の 2 行は、公式ドキュメント「Use Amazon Ergo-1.0 with coding t
 | `compare.py` | 比較の実行。結果を `results/report.md` に書き出す |
 | `ergo_bench/` | AWS を呼ばない処理（費用の計算、集計、表の生成、値の置き換え）と、クライアントを引数で受け取る実行の処理 |
 | `pricing.json` | 100 万トークンあたりの料金と出典 |
-| `tests/` | pytest のテスト。AWS を呼ばない |
+| `tests/` | pytest のテスト。AWS を呼ばない（boto3 のセッションを作ると失敗する） |
+| `log.md` | 試行の記録 |
+| `images/` | 記事のスクリーンショットと、必要な画面の一覧 |
 
 ## 手順
 
@@ -72,7 +75,9 @@ export AWS_REGION=us-east-1
 aws sts get-caller-identity --query Arn --output text | sed -E 's/[0-9]{12}/123456789012/'
 ```
 
-`sed` は、表示されるアカウント ID を `123456789012` に置き換えます。
+`sed` は、表示されるアカウント ID を `123456789012` に置き換えます。「Token has expired」と表示された場合は、`aws sso login --profile hands-on` を実行します。
+
+boto3 は `AWS_REGION` を読み取りません（読み取るのは `AWS_DEFAULT_REGION`）。このハンズオンのスクリプトは、`AWS_REGION` を読んで boto3 に引数で渡します。
 
 ### 3. 最小の呼び出し
 
@@ -85,13 +90,13 @@ python invoke_minimal.py "Amazon Bedrock の Converse API を 3 文で説明し�
 AWS を呼ばずに、実行の計画と、出力の費用の上限を表示します。
 
 ```bash
-python compare.py --dry-run --models qwen.qwen3-coder-next,zai.glm-5 --runs 2
+python compare.py --dry-run --models qwen.qwen3-coder-next,deepseek.v3.2 --runs 2
 ```
 
 実行します。
 
 ```bash
-python compare.py --models qwen.qwen3-coder-next,zai.glm-5 --runs 2
+python compare.py --models qwen.qwen3-coder-next,deepseek.v3.2 --runs 2
 ```
 
 - 課題は 3 種類です: `qa`（通常の質問）、`codegen`（コード生成）、`tool`（ツール呼び出し）。
@@ -124,9 +129,9 @@ python compare.py --models qwen.qwen3-coder-next,zai.glm-5 --runs 2
 | --- | ---: | ---: | --- | --- |
 | `global.amazon.ergo-1.0` | $1.00 | $3.00 | グローバルのクロスリージョン推論 | [モデルカード](https://docs.aws.amazon.com/bedrock/latest/userguide/model-card-amazon-ergo-1-0.html) |
 | `qwen.qwen3-coder-next` | $0.50 | $1.20 | 米国の 3 リージョン | [料金のページ](https://aws.amazon.com/bedrock/pricing/) |
-| `zai.glm-5` | $1.00 | $3.20 | 米国の 3 リージョン | [料金のページ](https://aws.amazon.com/bedrock/pricing/) |
+| `deepseek.v3.2` | $0.62 | $1.85 | 米国の 3 リージョン | [料金のページ](https://aws.amazon.com/bedrock/pricing/) |
 
-- 上の手順（3 モデル、3 課題、2 回ずつ）の出力の費用の上限は 0.97 USD です。すべての呼び出しが `maxTokens` の 8,192 に達し、ツール呼び出しの課題が呼び出し回数の上限（6 回）まで続いた場合の値で、入力の分を含みません。
+- 上の手順（3 モデル、3 課題、2 回ずつ）の出力の費用の上限は 0.79 USD です。すべての呼び出しが `maxTokens` の 8,192 に達し、ツール呼び出しの課題が呼び出し回数の上限（6 回）まで続いた場合の値で、入力の分を含みません。
 - 実績: 【実行後に記入】
 - リソースを作らないため、実行のあとに継続する費用はありません。
 
@@ -138,7 +143,7 @@ python compare.py --models qwen.qwen3-coder-next,zai.glm-5 --runs 2
 
 ## 実行結果を公開するときの扱い
 
-- `results/report.md` と `results/raw/records.json` は、書き出すときに 12 桁の数字を `123456789012` に、アクセスキー ID とメールアドレスをダミーの値に置き換えます。
+- `results/report.md` と `results/raw/records.json` は、書き出すときに文字列の中の 12 桁の数字を `123456789012` に、アクセスキー ID とメールアドレスをダミーの値に置き換えます。
 - AWS のエラーメッセージは ARN を含むことがあるため、`report.md` にはエラーコードだけを書きます。
 - `results/raw/` はコミットしません。`report.md` は、内容を確かめてからコミットします。
 
@@ -148,5 +153,5 @@ python compare.py --models qwen.qwen3-coder-next,zai.glm-5 --runs 2
 - [Use Amazon Ergo-1.0 with coding tools](https://docs.aws.amazon.com/bedrock/latest/userguide/model-card-amazon-ergo-1-0-coding-tools.html)
 - [Amazon Ergo open weight foundation model is now available on Amazon Bedrock](https://aws.amazon.com/about-aws/whats-new/2026/11/amazon-ergo-open-weight-foundation-model-amazon-bedrock/)
 - [Qwen3 Coder Next（モデルカード）](https://docs.aws.amazon.com/bedrock/latest/userguide/model-card-qwen-qwen3-coder-next.html)
-- [GLM 5（モデルカード）](https://docs.aws.amazon.com/bedrock/latest/userguide/model-card-zai-glm-5.html)
+- [DeepSeek V3.2（モデルカード）](https://docs.aws.amazon.com/bedrock/latest/userguide/model-card-deepseek-deepseek-v3-2.html)
 - [Amazon Bedrock の料金](https://aws.amazon.com/bedrock/pricing/)
