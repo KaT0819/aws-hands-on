@@ -4,7 +4,7 @@
 
 - 実行結果に含まれるアカウント ID は `123456789012` に置き換えています。
 - 01〜11 は、リージョンを `us-east-1`、比較対象を Qwen3 Coder Next と DeepSeek V3.2 としていた時点の記録です。12 でリージョンを `us-west-2` に、13 で比較対象を変えました。01〜11 の本文は、当時の内容のまま残しています。
-- 2026-12-16 の時点で、Amazon Ergo-1.0 を呼び出して応答を得た試行はありません（14）。比較対象の 2 つのモデルは、応答を得ました（15）。
+- 2026-12-16 の時点で、Amazon Ergo-1.0 を呼び出して応答を得た試行はありません（14、17）。比較対象の 2 つのモデルは、応答を得ました（15）。
 
 ## 01. 公式ドキュメントで仕様を確かめる（成功）
 
@@ -280,6 +280,32 @@
 - 結果: `Config` に渡す `max_attempts` は、最初の呼び出しを含まない再試行の回数だった。コメントと動作が一致していなかった（再試行は 2 回）。
 - 出典: <https://boto3.amazonaws.com/v1/documentation/api/latest/guide/retries.html>
 - 直した内容: 最初の呼び出しを含む回数を指定する `total_max_attempts` を 2 にした（最初の 1 回と、再試行 1 回）。
+
+## 17. `us-east-1` から Ergo を呼ぶ（失敗、14 と同じ原因）
+
+- 操作: 呼び出し元のリージョンを `us-east-1` に変えれば呼べるかを確かめるため、2 種類のプロファイルを 1 回ずつ呼んだ。再試行はしていない。
+  ```bash
+  export AWS_PROFILE=hands-on
+  AWS_REGION=us-east-1 ERGO_MODEL_ID=us.amazon.ergo-1.0 python invoke_minimal.py
+  AWS_REGION=us-east-1 ERGO_MODEL_ID=global.amazon.ergo-1.0 python invoke_minimal.py
+  ```
+- 結果: 2 回とも `AccessDeniedException`。拒否の対象は、`us-west-2` から呼んだ場合（14）と同じだった。応答は得ておらず、トークンの消費はない。
+
+  | モデル ID | 拒否されたリソース |
+  | --- | --- |
+  | `us.amazon.ergo-1.0` | `arn:aws:bedrock:us-west-1::foundation-model/amazon.ergo-1.0` |
+  | `global.amazon.ergo-1.0` | `arn:aws:bedrock:::foundation-model/amazon.ergo-1.0`（リージョンの指定がない ARN） |
+
+  ```text
+  ... is not authorized to perform: bedrock:InvokeModel on resource: arn:aws:bedrock:us-west-1::foundation-model/amazon.ergo-1.0 with an explicit deny in a service control policy: ...
+  ```
+- 原因: 米国のプロファイルの振り分け先は、呼び出し元のリージョンによらず同じ 4 つのリージョンで、`us-west-1` を含む。モデルカードの「Geo: US」の表では、`us-east-1` の行と `us-west-2` の行の振り分け先が同じである。
+  > us-east-1 (N. Virginia) | us-east-1 (N. Virginia), us-east-2 (Ohio), us-west-1 (N. California), us-west-2 (Oregon)
+- 出典: <https://docs.aws.amazon.com/bedrock/latest/userguide/model-card-amazon-ergo-1-0.html>
+- SCP の要件: リージョンを制限している場合は、振り分け先のリージョンをすべて許可するか、推論プロファイルの例外を足す必要がある。
+  > If your organization's security policy uses SCPs to block unused Regions, you must either allow access to all destination Regions listed in the Geographic cross-Region inference profile for your source Region or add an inference-profile exception as described in the following note.
+- 出典: <https://docs.aws.amazon.com/bedrock/latest/userguide/geographic-cross-region-inference.html>
+- 分かったこと: 呼び出し元を `us-east-1` に変えても、結果は変わらない。拒否の原因は呼び出し元のリージョンではなく、振り分け先の `us-west-1`（米国のプロファイル）と、`unspecified` として評価されるリージョンの指定がない ARN（グローバルのプロファイル）である。解決に必要な変更は 14 と同じ。
 
 ## 実行のあとに確かめること
 
