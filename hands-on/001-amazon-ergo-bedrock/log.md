@@ -1,6 +1,6 @@
 # 作業の記録
 
-このハンズオンの準備で行った試行を、時系列で残します。成功した試行と失敗した試行の両方を書いています。記事（[article.md](article.md)）は、この記録を基に書きます。
+このハンズオンの準備で行った試行を、時系列で残します。成功した試行と失敗した試行の両方を書いています。
 
 - 実行結果に含まれるアカウント ID は `123456789012` に置き換えています。
 - 01〜11 は、リージョンを `us-east-1`、比較対象を Qwen3 Coder Next と DeepSeek V3.2 としていた時点の記録です。12 でリージョンを `us-west-2` に、13 で比較対象を変えました。01〜11 の本文は、当時の内容のまま残しています。
@@ -164,7 +164,7 @@
 
 ## 12. リージョンを `us-west-2` に変える（方針の変更）
 
-- 操作: このリポジトリのハンズオンで使うリージョンを、オレゴン（`us-west-2`）に決めた。オレゴンで使えないサービス、機能、モデルだけ、バージニア北部（`us-east-1`）を使う。コード、README、記事、雛形のコマンドの例を `AWS_REGION=us-west-2` に書き換えた。
+- 操作: このリポジトリのハンズオンで使うリージョンを、オレゴン（`us-west-2`）に決めた。オレゴンで使えないサービス、機能、モデルだけ、バージニア北部（`us-east-1`）を使う。コード、README、雛形のコマンドの例を `AWS_REGION=us-west-2` に書き換えた。
 - 確かめたこと: Ergo のモデルカードの「Regional Availability」の表で、`us-west-2` は Geo と Global の両方の列に印がある。2 種類のプロファイルのどちらも、`us-west-2` を呼び出し元にできる。
 - 出典: <https://docs.aws.amazon.com/bedrock/latest/userguide/model-card-amazon-ergo-1-0.html>
 - 影響: Qwen3 Coder Next は、`bedrock-runtime` のリージョン内推論で `us-west-2` が対象外のため、比較対象を選び直した（13）。
@@ -223,6 +223,10 @@
 - 原因（2 回目）: 地理的なプロファイルでは、振り分け先になり得るリージョンのすべてで、基盤モデルに対する認可が評価される。振り分け先の 1 つを SCP が拒否していると、リクエストは失敗する。
   > For a geographic inference profile, Amazon Bedrock evaluates the foundation model in the source Region and in each possible destination Region. The control denies the request if you don't govern any one of those destination Regions.
 - 出典: <https://repost.aws/knowledge-center/bedrock-access-denied-exception>
+- 画像: 2 回の実行の出力（伏せたあと）。
+
+  ![invoke_minimal.py が AccessDeniedException で失敗した端末の出力](images/02-terminal-invoke-minimal-denied.png)
+
 - 判断: ここで Ergo の呼び出しを止めた。Ergo はクロスリージョン推論だけに対応しており、リージョン内推論に切り替える方法がない。SCP は組織の管理者が意図して設定した制限であり、許可されたリージョンに振り分けられるまで再試行を繰り返す方法は採らない。2 回の呼び出しは応答を得ておらず、トークンの消費はない。
 - 解決に必要な変更（組織の管理者が行う）: 次のどちらか。
   - グローバルのプロファイルを使う場合: SCP のリージョンの許可の一覧に `unspecified` を足す。または、`bedrock:InferenceProfileArn` の条件で、推論プロファイル経由の `bedrock:InvokeModel` を例外にする。
@@ -258,6 +262,10 @@
   | `deepseek.v3.2` | tool | 1817 | 393 | 0.001854 | 3 | 含む | end_turn |
   | `minimax.minimax-m2.5` | tool | 3847 | 1633 | 0.003114 | 5 | 含む | end_turn |
 
+- 画像: 実行の出力（伏せたあと）。
+
+  ![比較対象の 2 つのモデルを実行した端末の出力](images/03-terminal-compare-two-models.png)
+
 - 分かったこと:
   - SCP が拒否するのは、クロスリージョン推論の振り分け先に対する評価で、`us-west-2` のリージョン内推論は拒否されない。
   - DeepSeek V3.2 と MiniMax M2.5 は、モデルカードで出力の上限が「8K」と書かれている。どちらも `maxTokens` が 8192 のリクエストを受け付けた。
@@ -276,7 +284,7 @@
 ## 実行のあとに確かめること
 
 - 14 の SCP の変更のあとに、`global.amazon.ergo-1.0`（または `us.amazon.ergo-1.0`）を `us-west-2` から呼べるか。
-- 3 つのモデルで `compare.py` を 2 回ずつ実行し、結果を README と記事に載せる。
+- 3 つのモデルで `compare.py` を 2 回ずつ実行し、結果を README に載せる。
 
 確かめ終えた点（15）:
 

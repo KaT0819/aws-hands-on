@@ -4,7 +4,6 @@ Amazon Ergo-1.0 を Amazon Bedrock の Converse API で呼び、同じ課題を�
 
 - 対象: Amazon Bedrock、Amazon Ergo-1.0
 - 仕様と料金を確かめた日: 2026-12-16
-- 記事の下書き: [article.md](article.md)
 - 作業の記録: [log.md](log.md)（失敗した試行を含む）
 - 状態: Amazon Ergo-1.0 の呼び出しは、まだ成功していません。検証に使ったアカウントでは、AWS Organizations のサービスコントロールポリシー（SCP）がクロスリージョン推論の振り分け先を拒否します（log.md の 14）。比較対象の 2 つのモデルは、`us-west-2` から呼べることを確かめました（log.md の 15）。
 
@@ -62,7 +61,7 @@ SCP で使えるリージョンを制限しているアカウントでは、上�
 | `pricing.json` | 100 万トークンあたりの料金と出典 |
 | `tests/` | pytest のテスト。AWS を呼ばない（boto3 のセッションを作ると失敗する） |
 | `log.md` | 試行の記録 |
-| `images/` | 記事のスクリーンショットと、必要な画面の一覧 |
+| `images/` | 実行結果の画像と、必要な画面の一覧 |
 
 ## 手順
 
@@ -137,7 +136,7 @@ python compare.py --models deepseek.v3.2,minimax.minimax-m2.5 --runs 2
 | `global.amazon.ergo-1.0` | `AccessDeniedException` | `arn:aws:bedrock:::foundation-model/amazon.ergo-1.0`（リージョンの指定がない ARN） |
 | `us.amazon.ergo-1.0` | `AccessDeniedException` | `arn:aws:bedrock:us-west-1::foundation-model/amazon.ergo-1.0` |
 
-【実行後に記入】SCP の変更のあとに、3 つのモデルで `compare.py` を実行し、`results/report.md` の集計の表をここと記事に載せます。
+【実行後に記入】SCP の変更のあとに、3 つのモデルで `compare.py` を実行し、`results/report.md` の集計の表をここに載せます。
 
 ### 比較対象の 2 つのモデル（確認の実行）
 

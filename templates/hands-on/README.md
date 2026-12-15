@@ -4,7 +4,7 @@
 
 - 対象: <サービス名、機能名>
 - 確かめた日: <YYYY-MM-DD>
-- 記事の下書き: [article.md](article.md)
+- 作業の記録: [log.md](log.md)
 
 ## 目的
 
