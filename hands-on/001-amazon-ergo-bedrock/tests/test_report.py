@@ -129,10 +129,10 @@ def test_render_report_contains_conditions_table_and_redacted_outputs():
     out = render_report(
         [row()],
         [run_record(output_text=f"アカウント {account} の出力")],
-        conditions={"リージョン": "us-east-1", "実行回数": "3"},
+        conditions={"リージョン": "us-west-2", "実行回数": "3"},
     )
     assert out.startswith("# 比較の結果\n")
-    assert "- リージョン: us-east-1\n- 実行回数: 3\n" in out
+    assert "- リージョン: us-west-2\n- 実行回数: 3\n" in out
     assert "| モデル | 課題 |" in out
     assert "## 出力" in out
     assert account not in out

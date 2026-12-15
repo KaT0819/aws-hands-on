@@ -28,12 +28,12 @@ def test_environment_variables_are_used_when_arguments_are_absent():
         env={
             "ERGO_MODEL_ID": "us.amazon.ergo-1.0",
             "COMPARE_MODEL_IDS": "a.model, b.model",
-            "AWS_REGION": "us-east-1",
+            "AWS_REGION": "us-west-2",
             "AWS_PROFILE": "p",
         }
     )
     assert config.model_ids == ("us.amazon.ergo-1.0", "a.model", "b.model")
-    assert config.region == "us-east-1"
+    assert config.region == "us-west-2"
     assert config.profile == "p"
 
 

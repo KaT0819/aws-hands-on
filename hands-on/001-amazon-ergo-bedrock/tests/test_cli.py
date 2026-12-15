@@ -7,10 +7,10 @@ from ergo_bench.pricing import Usage
 
 
 def test_dry_run_prints_plan_and_does_not_need_aws(capsys):
-    code = compare.main(["--dry-run", "--models", "qwen.qwen3-coder-next,unknown.model", "--runs", "2"])
+    code = compare.main(["--dry-run", "--models", "minimax.minimax-m2.5,unknown.model", "--runs", "2"])
     out = capsys.readouterr().out
     assert code == 0
-    assert "global.amazon.ergo-1.0, qwen.qwen3-coder-next, unknown.model" in out
+    assert "global.amazon.ergo-1.0, minimax.minimax-m2.5, unknown.model" in out
     assert "実行の数（モデル × 課題 × 回数）: 18" in out
     assert "unknown.model の料金が pricing.json にない" in out
 
@@ -67,7 +67,7 @@ def test_guard_refuses_boto3_session_inside_tests():
 
 def test_full_run_with_injected_client_writes_report_without_aws(tmp_path, capsys):
     class FakeMeta:
-        region_name = "us-east-1"
+        region_name = "us-west-2"
 
     class FakeClient:
         meta = FakeMeta()
@@ -82,6 +82,6 @@ def test_full_run_with_injected_client_writes_report_without_aws(tmp_path, capsy
     code = compare.main(["--out-dir", str(tmp_path)], client_factory=lambda config: FakeClient())
     report = (tmp_path / "report.md").read_text(encoding="utf-8")
     assert code == 0
-    assert "- 呼び出し元のリージョン: us-east-1" in report
+    assert "- 呼び出し元のリージョン: us-west-2" in report
     assert report.count("`global.amazon.ergo-1.0` |") == 3
     assert (tmp_path / "raw" / "records.json").exists()

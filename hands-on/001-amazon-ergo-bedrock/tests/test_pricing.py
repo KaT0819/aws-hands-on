@@ -74,12 +74,12 @@ def test_parse_price_table_reads_decimal_strings():
                     "cache_write": "1.25",
                     "source": "https://example.com",
                 },
-                "qwen.qwen3-coder-next": {"input": "0.50", "output": "1.20"},
+                "minimax.minimax-m2.5": {"input": "0.30", "output": "1.20"},
             }
         }
     )
     assert table["global.amazon.ergo-1.0"] == ERGO_GLOBAL
-    assert table["qwen.qwen3-coder-next"] == Price(Decimal("0.50"), Decimal("1.20"))
+    assert table["minimax.minimax-m2.5"] == Price(Decimal("0.30"), Decimal("1.20"))
 
 
 def test_parse_price_table_rejects_entry_without_output_rate():

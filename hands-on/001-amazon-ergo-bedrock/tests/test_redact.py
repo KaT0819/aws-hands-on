@@ -11,9 +11,9 @@ def test_dummy_account_id_is_the_documentation_value():
 
 
 def test_account_id_in_arn_is_replaced():
-    text = f"arn:aws:bedrock:us-east-1:{ACCOUNT}:inference-profile/global.amazon.ergo-1.0"
+    text = f"arn:aws:bedrock:us-west-2:{ACCOUNT}:inference-profile/global.amazon.ergo-1.0"
     assert redact(text) == (
-        "arn:aws:bedrock:us-east-1:123456789012:inference-profile/global.amazon.ergo-1.0"
+        "arn:aws:bedrock:us-west-2:123456789012:inference-profile/global.amazon.ergo-1.0"
     )
 
 
