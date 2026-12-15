@@ -16,8 +16,10 @@ import boto3
 MODEL_ID = os.environ.get("ERGO_MODEL_ID", "global.amazon.ergo-1.0")
 PROMPT = sys.argv[1] if len(sys.argv) > 1 else "Amazon Bedrock の Converse API を 3 文で説明してください。"
 
-# プロファイルとリージョンは AWS_PROFILE と AWS_REGION から boto3 が読み取る。
-client = boto3.client("bedrock-runtime")
+# プロファイルは AWS_PROFILE から boto3 が読み取る。
+# boto3 は AWS_REGION を読み取らない（読み取るのは AWS_DEFAULT_REGION）ため、リージョンは引数で渡す。
+# AWS_REGION がない場合は None になり、boto3 の既定の解決（AWS_DEFAULT_REGION、プロファイルの設定）を使う。
+client = boto3.client("bedrock-runtime", region_name=os.environ.get("AWS_REGION") or None)
 
 response = client.converse(
     modelId=MODEL_ID,

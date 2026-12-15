@@ -90,9 +90,14 @@ def execute_tool(name: str, arguments: Mapping[str, Any]) -> dict[str, Any]:
     """ツールを実行する。失敗は例外にせず、モデルに返す error の値にする。"""
     if name not in ("get_unit_price", "get_stock"):
         return {"error": f"unknown tool: {name}"}
+    if not isinstance(arguments, Mapping):
+        return {"error": "arguments must be an object"}
     item = arguments.get("item")
     if item is None:
         return {"error": "missing argument: item"}
+    # モデルが作る引数は、スキーマと違う型（配列など）になることがある。
+    if not isinstance(item, str):
+        return {"error": "item must be a string"}
     if item not in _CATALOG:
         return {"error": f"unknown item: {item}"}
     if name == "get_unit_price":

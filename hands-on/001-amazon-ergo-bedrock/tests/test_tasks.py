@@ -66,3 +66,13 @@ def test_select_tasks_without_filter_returns_all():
 def test_select_tasks_rejects_unknown_id():
     with pytest.raises(ValueError, match="nope"):
         select_tasks(["nope"])
+
+
+@pytest.mark.parametrize("item", [["apple", "orange"], {"name": "apple"}, 1, None])
+def test_execute_tool_reports_non_string_item_as_error_payload(item):
+    result = execute_tool("get_stock", {"item": item})
+    assert set(result) == {"error"}
+
+
+def test_execute_tool_reports_non_object_arguments_as_error_payload():
+    assert execute_tool("get_stock", ["apple"]) == {"error": "arguments must be an object"}
