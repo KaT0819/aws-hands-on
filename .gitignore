@@ -1,0 +1,27 @@
+# 環境変数と認証情報
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+credentials
+credentials.json
+.aws/
+terraform.tfvars
+*.auto.tfvars
+
+# 実行結果の生データ（エラーメッセージに ARN などが含まれることがある）
+hands-on/*/results/raw/
+
+# Python
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+.coverage
+htmlcov/
+
+# エディタと OS
+.DS_Store
+.idea/
+.vscode/
