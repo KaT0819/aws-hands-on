@@ -1,0 +1,51 @@
+{
+  "unit": "USD per 1M tokens, Standard tier, on-demand",
+  "checked_on": "2026-12-16",
+  "note": "料金は変わることがある。実行の前に source のページで確かめ、必要なら書き換える。リージョンごとに料金が違うモデルは、applies_to のリージョンで呼ぶ場合の料金を載せている。",
+  "models": {
+    "global.amazon.ergo-1.0": {
+      "input": "1.00",
+      "output": "3.00",
+      "cache_read": "0.03",
+      "cache_write": "1.25",
+      "applies_to": "Global cross-Region inference",
+      "source": "https://docs.aws.amazon.com/bedrock/latest/userguide/model-card-amazon-ergo-1-0.html"
+    },
+    "us.amazon.ergo-1.0": {
+      "input": "1.10",
+      "output": "3.30",
+      "cache_read": "0.033",
+      "cache_write": "1.375",
+      "applies_to": "US cross-Region inference",
+      "source": "https://docs.aws.amazon.com/bedrock/latest/userguide/model-card-amazon-ergo-1-0.html"
+    },
+    "qwen.qwen3-coder-next": {
+      "input": "0.50",
+      "output": "1.20",
+      "applies_to": "us-east-1, us-east-2, us-west-2",
+      "source": "https://aws.amazon.com/bedrock/pricing/"
+    },
+    "zai.glm-5": {
+      "input": "1.00",
+      "output": "3.20",
+      "applies_to": "us-east-1, us-east-2, us-west-2",
+      "source": "https://aws.amazon.com/bedrock/pricing/"
+    },
+    "global.zai.glm-5.4": {
+      "input": "1.40",
+      "output": "4.40",
+      "cache_read": "0.26",
+      "cache_write": "1.75",
+      "applies_to": "Global cross-Region inference",
+      "source": "https://docs.aws.amazon.com/bedrock/latest/userguide/model-card-zai-glm-5-4.html"
+    },
+    "global.moonshotai.kimi-k3": {
+      "input": "3.00",
+      "output": "15.00",
+      "cache_read": "0.30",
+      "cache_write": "3.75",
+      "applies_to": "Global cross-Region inference",
+      "source": "https://docs.aws.amazon.com/bedrock/latest/userguide/model-card-moonshot-ai-kimi-k3.html"
+    }
+  }
+}
