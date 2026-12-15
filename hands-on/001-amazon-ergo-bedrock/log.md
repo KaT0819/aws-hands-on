@@ -3,7 +3,8 @@
 このハンズオンの準備で行った試行を、時系列で残します。成功した試行と失敗した試行の両方を書いています。記事（[article.md](article.md)）は、この記録を基に書きます。
 
 - 実行結果に含まれるアカウント ID は `123456789012` に置き換えています。
-- 2026-12-16 の時点で、Amazon Bedrock のモデルを呼び出して応答を得た試行はありません。07 のとおり、認証が通っていないためです。
+- 01〜11 は、リージョンを `us-east-1`、比較対象を Qwen3 Coder Next と DeepSeek V3.2 としていた時点の記録です。12 でリージョンを `us-west-2` に、13 で比較対象を変えました。01〜11 の本文は、当時の内容のまま残しています。
+- 2026-12-16 の時点で、Amazon Ergo-1.0 を呼び出して応答を得た試行はありません（14）。比較対象の 2 つのモデルは、応答を得ました（15）。
 
 ## 01. 公式ドキュメントで仕様を確かめる（成功）
 
@@ -18,12 +19,12 @@
 - 出典: <https://docs.aws.amazon.com/bedrock/latest/userguide/model-card-amazon-ergo-1-0-coding-tools.html>
 - 反映: 既定のモデル ID を `global.amazon.ergo-1.0`、`maxTokens` の既定を 8192 にした。出力は `text` を持つブロックだけを取り出す。
 
-## 02. 東京リージョンからグローバルのプロファイルを呼べるかを調べる（未解決）
+## 02. 東京リージョンからグローバルのプロファイルを呼べるかを調べる（対象外にした）
 
 - 操作: モデルカードの「Regional Availability」の表を読んだ。
 - 結果: `ap-northeast-1` (Tokyo) の行は、Global の列に印がある。「Regional availability by models」のページは、取得した本文では表のセルが空で、読み取れなかった。
 - 出典: <https://docs.aws.amazon.com/bedrock/latest/userguide/model-card-amazon-ergo-1-0.html>
-- 残り: 東京からの呼び出しを実行して確かめる。
+- 残り: 12 でリージョンを `us-west-2` に決めたため、東京からの呼び出しは、このハンズオンの対象外にした。
 
 ## 03. 比較対象のモデルを選ぶ（1 回やり直し）
 
@@ -92,7 +93,7 @@
   --dry-run のため、AWS を呼ばずに終了します。
   ```
 
-## 07. `hands-on` プロファイルの認証を確かめる（失敗、未解決）
+## 07. `hands-on` プロファイルの認証を確かめる（失敗、あとで解決）
 
 - 操作:
   ```bash
@@ -105,7 +106,7 @@
   ```
 - 原因: IAM Identity Center（SSO）のトークンの期限が切れている。
 - 直す操作: `aws sso login --profile hands-on` を実行し、ブラウザで認証する。この操作は利用者本人が行う。
-- 再実行の結果: 時間を置いて再度実行し、同じエラーだった。このため、最小の呼び出しと比較は実行していない。
+- 再実行の結果: 時間を置いて再度実行し、同じエラーだった。利用者が `aws sso login --profile hands-on` を実行したあとは、認証が通った（14）。
 - 補足: このプロファイルの既定のリージョンは `us-west-2`。Qwen3 Coder Next の `bedrock-runtime` でのリージョン内推論は、モデルカードの表では `us-west-2` が対象外のため、手順では `AWS_REGION=us-east-1` を指定する。
 
 ## 08. boto3 が `AWS_REGION` を読み取らない（レビューの指摘、再現した）
@@ -161,9 +162,124 @@
 - こうした方がよい: 比較対象を選ぶときは、料金と ID に加えて、モデルカードの「Model lifecycle」を確かめる。
 - 補足: 同じページの「Models with a scheduled EOL date」の一覧に GLM 5 は載っておらず、モデルカードの記載と一致しない。リージョンごとの状態は `GetFoundationModel` の `modelLifecycle` で確かめられる。
 
+## 12. リージョンを `us-west-2` に変える（方針の変更）
+
+- 操作: このリポジトリのハンズオンで使うリージョンを、オレゴン（`us-west-2`）に決めた。オレゴンで使えないサービス、機能、モデルだけ、バージニア北部（`us-east-1`）を使う。コード、README、記事、雛形のコマンドの例を `AWS_REGION=us-west-2` に書き換えた。
+- 確かめたこと: Ergo のモデルカードの「Regional Availability」の表で、`us-west-2` は Geo と Global の両方の列に印がある。2 種類のプロファイルのどちらも、`us-west-2` を呼び出し元にできる。
+- 出典: <https://docs.aws.amazon.com/bedrock/latest/userguide/model-card-amazon-ergo-1-0.html>
+- 影響: Qwen3 Coder Next は、`bedrock-runtime` のリージョン内推論で `us-west-2` が対象外のため、比較対象を選び直した（13）。
+
+## 13. 比較対象を `us-west-2` から呼べるモデルに選び直す（やり直し）
+
+- 操作: モデルカードの「Regional Availability」の表と料金のページで、`us-west-2` の `bedrock-runtime` からリージョン内推論で呼べ、Converse に対応し、ライフサイクルが Active のモデルを調べた。
+- 結果（料金は Standard、100 万トークンあたり、米国のリージョン）:
+
+  | モデル | モデル ID | 入力 | 出力 | 判断 |
+  | --- | --- | ---: | ---: | --- |
+  | DeepSeek V3.2 | `deepseek.v3.2` | $0.62 | $1.85 | 採用。`us-west-2` のリージョン内推論に対応、Active |
+  | MiniMax M2.5 | `minimax.minimax-m2.5` | $0.30 | $1.20 | 採用。エージェントとツール呼び出しの用途、`us-west-2` のリージョン内推論に対応、Active |
+  | Qwen3 Coder Next | `qwen.qwen3-coder-next` | $0.50 | $1.20 | 外した。`bedrock-runtime` のリージョン内推論は `us-east-1`、`eu-west-2`、`ap-southeast-2` だけ |
+  | GLM 5 | `zai.glm-5` | $1.00 | $3.20 | 見送り。`us-west-2` で呼べるが Legacy（11） |
+  | GLM 5.4、GLM 5.3 | `global.zai.glm-5.4` など | $1.40〜 | $4.40〜 | 見送り。利用できる顧客が限られる（03） |
+  | Kimi K3 | `global.moonshotai.kimi-k3` | $3.00 | $15.00 | 見送り。出力の単価が Ergo の 5 倍で、費用の上限が 1 USD を超える |
+  | Claude Haiku 5.5 | `global.anthropic.claude-haiku-5-5` | 未確認 | 未確認 | 見送り。料金を確かめられなかった（03） |
+
+- 判断: 採用した 2 つは、どちらも `us-west-2` から呼べる。Qwen3 Coder Next だけを `us-east-1` から呼ぶ案は、リージョンの違いが応答時間に影響するため採らなかった。モデルごとにリージョンを変える処理は実装していない。
+- 出典: <https://aws.amazon.com/bedrock/pricing/>、<https://docs.aws.amazon.com/bedrock/latest/userguide/model-card-deepseek-deepseek-v3-2.html>、<https://docs.aws.amazon.com/bedrock/latest/userguide/model-card-minimax-minimax-m2-5.html>
+- 費用の上限（3 モデル、3 課題、2 回ずつ）:
+  ```text
+  $ python compare.py --dry-run --models deepseek.v3.2,minimax.minimax-m2.5 --runs 2
+  モデル: global.amazon.ergo-1.0, deepseek.v3.2, minimax.minimax-m2.5
+  課題: qa, codegen, tool / 実行回数: 2 / 最大出力トークン: 8192
+  実行の数（モデル × 課題 × 回数）: 18
+  出力の費用の上限（すべての呼び出しが最大出力トークンに達した場合。入力の分を含まない）: 0.7930 USD
+  --dry-run のため、AWS を呼ばずに終了します。
+  ```
+
+## 14. Ergo の呼び出しが、サービスコントロールポリシーで拒否される（失敗、未解決）
+
+- 操作: 認証が通ったことを確かめてから、最小の例を実行した。
+  ```bash
+  export AWS_PROFILE=hands-on
+  export AWS_REGION=us-west-2
+  aws sts get-caller-identity --query Arn --output text | sed -E 's/[0-9]{12}/123456789012/'
+  python invoke_minimal.py
+  ```
+- 結果（1 回目、`global.amazon.ergo-1.0`）: 失敗した。ロール名、セッション名、組織とポリシーの ID は伏せている。
+  ```text
+  botocore.errorfactory.AccessDeniedException: An error occurred (AccessDeniedException) when calling the Converse operation: User: arn:aws:sts::123456789012:assumed-role/<ロール名>/<セッション名> is not authorized to perform: bedrock:InvokeModel on resource: arn:aws:bedrock:::foundation-model/amazon.ergo-1.0 with an explicit deny in a service control policy: arn:aws:organizations::123456789012:policy/<組織の ID>/service_control_policy/<ポリシーの ID>
+  ```
+- 原因: 権限の不足ではなく、AWS Organizations の SCP による明示的な拒否。拒否されたリソースは、リージョンの指定がない ARN（`arn:aws:bedrock:::foundation-model/...`）。グローバルのプロファイルでは、この ARN に対する認可が `aws:RequestedRegion` を `unspecified` として評価される。リージョンの許可の一覧に `unspecified` がない SCP は、この評価を拒否する。
+  > When a request uses a Global cross-Region inference profile, Amazon Bedrock evaluates authorization for the inference profile resource, the foundation model in the source Region, and the Region-agnostic global foundation model ARN `arn:aws:bedrock:::foundation-model/...`, for which `aws:RequestedRegion` is `unspecified`.
+- 出典: <https://docs.aws.amazon.com/bedrock/latest/userguide/global-cross-region-inference.html>
+- 直した操作（2 回目）: 米国のリージョンの間だけで振り分ける、米国のプロファイルに変えて実行した。
+  ```bash
+  ERGO_MODEL_ID=us.amazon.ergo-1.0 python invoke_minimal.py
+  ```
+- 再実行の結果: 失敗した。拒否されたリソースが `us-west-1` の基盤モデルに変わった。
+  ```text
+  ... is not authorized to perform: bedrock:InvokeModel on resource: arn:aws:bedrock:us-west-1::foundation-model/amazon.ergo-1.0 with an explicit deny in a service control policy: ...
+  ```
+- 原因（2 回目）: 地理的なプロファイルでは、振り分け先になり得るリージョンのすべてで、基盤モデルに対する認可が評価される。振り分け先の 1 つを SCP が拒否していると、リクエストは失敗する。
+  > For a geographic inference profile, Amazon Bedrock evaluates the foundation model in the source Region and in each possible destination Region. The control denies the request if you don't govern any one of those destination Regions.
+- 出典: <https://repost.aws/knowledge-center/bedrock-access-denied-exception>
+- 判断: ここで Ergo の呼び出しを止めた。Ergo はクロスリージョン推論だけに対応しており、リージョン内推論に切り替える方法がない。SCP は組織の管理者が意図して設定した制限であり、許可されたリージョンに振り分けられるまで再試行を繰り返す方法は採らない。2 回の呼び出しは応答を得ておらず、トークンの消費はない。
+- 解決に必要な変更（組織の管理者が行う）: 次のどちらか。
+  - グローバルのプロファイルを使う場合: SCP のリージョンの許可の一覧に `unspecified` を足す。または、`bedrock:InferenceProfileArn` の条件で、推論プロファイル経由の `bedrock:InvokeModel` を例外にする。
+  - 米国のプロファイルを使う場合: 振り分け先の米国のリージョン（モデルカードでは 4 つ）のすべてを許可する。または、同じ条件で例外にする。
+- こうした方がよい: クロスリージョン推論だけに対応するモデルを試す前に、アカウントが属する組織の SCP がリージョンを制限していないかを確かめる。IAM の権限だけを確かめても、この失敗は予測できない。
+
+## 15. 比較対象の 2 つのモデルを `us-west-2` から呼ぶ（成功）
+
+- 操作: 14 の拒否がリージョン内推論にも及ぶかを確かめるため、比較対象の 2 つだけを 1 回ずつ実行した。`compare.py` は 1 つ目のモデルを `--ergo-model-id` で受け取るため、次のように指定した。結果は、リポジトリの外のディレクトリに書き出した。
+  ```bash
+  python compare.py --ergo-model-id deepseek.v3.2 --models minimax.minimax-m2.5 --runs 1 --out-dir <リポジトリの外のディレクトリ>
+  ```
+- 結果: 6 回とも成功した。
+  ```text
+  モデル: deepseek.v3.2, minimax.minimax-m2.5
+  課題: qa, codegen, tool / 実行回数: 1 / 最大出力トークン: 8192
+  実行の数（モデル × 課題 × 回数）: 6
+  出力の費用の上限（すべての呼び出しが最大出力トークンに達した場合。入力の分を含まない）: 0.1999 USD
+  [1/1] qa / deepseek.v3.2: 成功 47.70 秒
+  [1/1] qa / minimax.minimax-m2.5: 成功 18.94 秒
+  [1/1] codegen / deepseek.v3.2: 成功 37.82 秒
+  [1/1] codegen / minimax.minimax-m2.5: 成功 6.75 秒
+  [1/1] tool / deepseek.v3.2: 成功 15.36 秒
+  [1/1] tool / minimax.minimax-m2.5: 成功 24.96 秒
+  ```
+
+  | モデル | 課題 | 入力トークン | 出力トークン | 費用の見積もり（USD） | 呼び出し回数 | 期待する値 | 停止理由 |
+  | --- | --- | ---: | ---: | ---: | ---: | --- | --- |
+  | `deepseek.v3.2` | qa | 56 | 138 | 0.000290 | 1 | — | end_turn |
+  | `minimax.minimax-m2.5` | qa | 78 | 1231 | 0.001501 | 1 | — | end_turn |
+  | `deepseek.v3.2` | codegen | 103 | 475 | 0.000943 | 1 | — | end_turn |
+  | `minimax.minimax-m2.5` | codegen | 115 | 906 | 0.001122 | 1 | — | end_turn |
+  | `deepseek.v3.2` | tool | 1817 | 393 | 0.001854 | 3 | 含む | end_turn |
+  | `minimax.minimax-m2.5` | tool | 3847 | 1633 | 0.003114 | 5 | 含む | end_turn |
+
+- 分かったこと:
+  - SCP が拒否するのは、クロスリージョン推論の振り分け先に対する評価で、`us-west-2` のリージョン内推論は拒否されない。
+  - DeepSeek V3.2 と MiniMax M2.5 は、モデルカードで出力の上限が「8K」と書かれている。どちらも `maxTokens` が 8192 のリクエストを受け付けた。
+  - どちらのモデルカードも、`bedrock-runtime` の対応機能にツール呼び出しを挙げていない。Converse の `toolConfig` は、どちらでも使えた。ツール呼び出しの課題で、DeepSeek V3.2 は Converse を 3 回、MiniMax M2.5 は 5 回呼び、どちらも出力に `760` と `不足` を含んだ。
+  - コンソールでの申請などの手続きを行わずに、最初の呼び出しから応答を得た。このアカウントで過去に同じモデルを使ったことがあるかは、確かめていない。
+- 費用の見積もり: 6 回の合計で約 0.009 USD（`usage` のトークン数に料金を掛けた値。請求額ではない）。
+- 注意: この結果は Ergo を含まず、実行回数も 1 回のため、モデルの比較には使わない。DeepSeek V3.2 の `qa` は出力が 138 トークンで 47.70 秒かかっており、1 回の値では、初回の呼び出しに固有の待ち時間かどうかを判断できない。
+
+## 16. `boto3` の再試行の回数の指定を直す（ドキュメントで確かめた）
+
+- 操作: `compare.py` は `Config(retries={"max_attempts": 2, "mode": "standard"})` と書き、コメントで「再試行を 1 回に抑える」と説明していた。コメントを書き足すときに、boto3 のドキュメントで意味を確かめた。
+- 結果: `Config` に渡す `max_attempts` は、最初の呼び出しを含まない再試行の回数だった。コメントと動作が一致していなかった（再試行は 2 回）。
+- 出典: <https://boto3.amazonaws.com/v1/documentation/api/latest/guide/retries.html>
+- 直した内容: 最初の呼び出しを含む回数を指定する `total_max_attempts` を 2 にした（最初の 1 回と、再試行 1 回）。
+
 ## 実行のあとに確かめること
 
-- `global.amazon.ergo-1.0` を `us-east-1` と `ap-northeast-1` から呼べるか。
-- DeepSeek V3.2 は、モデルカードで出力の上限が「8K」と書かれている。`maxTokens` が 8192 で受け付けられるか。
-- Qwen3 Coder Next のモデルカードは、`bedrock-runtime` の対応機能にツール呼び出しを挙げていない（`bedrock-mantle` の側に「Client-side tool calling」がある）。Converse の `toolConfig` が使えるか。
-- 比較対象のモデルを初めて使うアカウントで、追加の手続きが必要か。
+- 14 の SCP の変更のあとに、`global.amazon.ergo-1.0`（または `us.amazon.ergo-1.0`）を `us-west-2` から呼べるか。
+- 3 つのモデルで `compare.py` を 2 回ずつ実行し、結果を README と記事に載せる。
+
+確かめ終えた点（15）:
+
+- DeepSeek V3.2 は、`maxTokens` が 8192 のリクエストを受け付ける。
+- 比較対象の 2 つのモデルは、Converse の `toolConfig` を使える。
+- 比較対象の 2 つのモデルは、コンソールでの申請などの手続きを行わずに呼べた（過去の利用の有無は確かめていない）。

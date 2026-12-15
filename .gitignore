@@ -7,11 +7,16 @@
 credentials
 credentials.json
 .aws/
-terraform.tfvars
-*.auto.tfvars
 
 # 実行結果の生データ（エラーメッセージに ARN などが含まれることがある）
 hands-on/*/results/raw/
+
+# Terraform（状態ファイルと変数ファイルは、アカウント ID やシークレットを含むことがある）
+*.tfstate
+*.tfstate.*
+.terraform/
+*.tfvars
+crash.log
 
 # Python
 .venv/

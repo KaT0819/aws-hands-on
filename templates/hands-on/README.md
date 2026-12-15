@@ -13,7 +13,7 @@
 ## 前提
 
 - AWS アカウントと、`hands-on` という名前の AWS CLI のプロファイル
-- リージョン: <例: us-east-1>
+- リージョン: `us-west-2`（オレゴン。使えないサービス、機能、モデルだけ `us-east-1` を使い、理由を書く）
 - 必要な権限（IAM のアクション）:
   - `<service>:<Action>`
 - 手元の環境: <例: Python 3.10 以上>
@@ -24,8 +24,12 @@
 
 ```bash
 export AWS_PROFILE=hands-on
-export AWS_REGION=<リージョン>
+export AWS_REGION=us-west-2
 ```
+
+<!-- AWS のリソースを作る場合は、Terraform のコードを infra/ に置き、terraform init、plan、apply の順に書く。 -->
+<!-- コンソールや CLI での手作業の構築を、手順の基本にしない。リソースを作らない場合は infra/ を削除する。 -->
+<!-- コードにはコメントを多めに書く。処理の各行、または数行ごとに、何をしているかと理由を 1 行で書く。 -->
 
 ## 結果
 
@@ -38,7 +42,7 @@ export AWS_REGION=<リージョン>
 
 ## 片付け
 
-<!-- 作ったリソースを削除する手順を書く。作っていない場合は、その旨を書く。 -->
+<!-- 作ったリソースを削除する手順（infra/ で terraform destroy）を書く。作っていない場合は、その旨を書く。 -->
 
 ## 参考資料
 
