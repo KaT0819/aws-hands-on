@@ -1,0 +1,36 @@
+name: test
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  pytest:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.15"
+      # requirements-dev.txt を持つハンズオンごとに、依存を入れて pytest を実行する。AWS は呼ばない。
+      - name: Run pytest in each hands-on
+        run: |
+          set -euo pipefail
+          found=0
+          for req in hands-on/*/requirements-dev.txt; do
+            [ -e "$req" ] || continue
+            found=1
+            dir=$(dirname "$req")
+            echo "::group::$dir"
+            python -m venv "$dir/.venv"
+            "$dir/.venv/bin/pip" install --quiet -r "$req"
+            (cd "$dir" && .venv/bin/python -m pytest)
+            echo "::endgroup::"
+          done
+          if [ "$found" -eq 0 ]; then
+            echo "テストを持つハンズオンがありません。"
+          fi
