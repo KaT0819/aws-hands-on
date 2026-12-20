@@ -123,7 +123,7 @@
 
 ## 07. モデルを DeepSeek V3.2 に差し替える（成功）
 
-- 理由: 検証の費用を抑え、モデルの呼び出しを `us-west-2` の中で完結させるため。既定の `global.anthropic.claude-sonnet-5-5` は、リクエストを複数のリージョンに振り分けるグローバルのプロファイルの ID である。`deepseek.v3.2` は `us-west-2` のリージョン内推論で呼べ、単価が低い（17 の表）。既定のモデルでの呼び出しは試していない。
+- 理由: 検証の費用を抑え、モデルの呼び出しを `us-west-2` の中で完結させるため（単価は 17 の表）。既定のモデルでの呼び出しは試していない。
 - 根拠: `agentcore create` が生成した `app/agent/README.md`。
   > On AgentCore Runtime the Box gateway may call only the Bedrock model in this runtime's `modelId` in `agentcore/agentcore.json`. To use another model, change `model/load.py` and `modelId` together, then deploy again; otherwise Bedrock denies the call.
 - 直した内容: 次の 2 か所を同じ値にした。

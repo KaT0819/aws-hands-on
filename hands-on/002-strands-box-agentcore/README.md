@@ -1,6 +1,6 @@
 # 002 Strands Box でエージェントをサンドボックスの中で動かす
 
-Strands Box（プレビュー）を Amazon Bedrock AgentCore Runtime で動かし、エージェントの通信が、プロファイルで許可した接続先だけに限られることを確かめるハンズオンです。公式の手順「[Get started with Strands Box on AgentCore Runtime](https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/runtime-get-started-box.html)」に沿っています。リージョン、モデル、Python の版は、このハンズオンで選んだ条件です（「前提」を参照）。
+Strands Box（プレビュー）を Amazon Bedrock AgentCore Runtime で動かし、エージェントの通信が、プロファイルで許可した接続先だけに限られることを確かめるハンズオンです。公式の手順「[Get started with Strands Box on AgentCore Runtime](https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/runtime-get-started-box.html)」に沿っています。
 
 - 対象: Amazon Bedrock AgentCore（Runtime、Gateway、Memory）、Strands Box、Strands Agents
 - 確かめた日: 2026-12-20（AgentCore CLI 1.7.0、box 0.4.1）
@@ -215,7 +215,7 @@ python3.15 -m venv .venv && .venv/bin/pip install -r requirements-dev.txt
 
 実行して分かったことは次のとおりです。
 
-- 失敗した試行はなかった。モデルは、実行の前に雛形の既定（`global.anthropic.claude-sonnet-5-5`）から `deepseek.v3.2` に差し替えた（理由は手順 2）。既定のモデルでの呼び出しは試していない。
+- 失敗した試行はなかった。雛形の既定のモデルでの呼び出しは試していない。
 - `agentcore build` は、`modelId` のモデルだけを許可する IAM ポリシー（`agentcore/box-bedrock-policy.json`）を生成した。
 - AgentCore Memory の呼び出しも、Box が 1 件ずつ判定していた（log.md の 13）。
 - DeepSeek V3.2 の応答の本文に、`<｜DSML｜function_calls` という文字列が含まれた。ツールの呼び出し自体は行われた。原因は調べていない。
