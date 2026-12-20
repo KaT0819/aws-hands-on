@@ -1,5 +1,12 @@
-# 呼び出しの本文（JSON）を検査して、プロンプトと利用者の ID を取り出す。雛形の処理に日本語のコメントを足したもの。
+# 呼び出しの本文（JSON）を検査して、プロンプトと利用者の ID を取り出す。
+# 雛形の処理に、日本語のコメントと、利用者の ID（actorId）の文字の検査を足したもの。
+import re
 from typing import Any
+
+# 利用者の ID に使える文字と長さ。英数字、ハイフン、アンダースコアの 1〜64 文字。
+# actorId は Memory の名前空間（/users/{actorId}/facts）の一部になる。"/" や "." を含む値を受け付けると、
+# 呼び出し元が、別の利用者やセッションの名前空間を指す文字列を作れるため、ここで拒否する。
+_ACTOR_ID_PATTERN = re.compile(r"[A-Za-z0-9_-]{1,64}")
 
 # 会話の履歴の末尾から、ツールの呼び出し（toolUse）のブロックを取り除く。
 # 末尾が toolUse のままだと、対応するツールの結果がない履歴をモデルに渡すことになるため。
@@ -49,6 +56,9 @@ def parse_payload(payload: dict):
     # 空文字の場合も "default" にする。
     if not actor_id:
         actor_id = "default"
+    # 使える文字と長さに合わない値は拒否する（雛形にない検査）。
+    if not _ACTOR_ID_PATTERN.fullmatch(actor_id):
+        raise ValueError("actorId must be 1 to 64 characters of letters, digits, '-' or '_'")
     # messages（会話の履歴）があれば、prompt より優先する。
     if "messages" in payload:
         return _strip_trailing_tool_use(payload["messages"]), actor_id

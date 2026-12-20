@@ -88,7 +88,13 @@ cd BoxHandsOn
 | `agentcore/agentcore.json` | `modelId` を `deepseek.v3.2` に変えた。`agentcore build` が Gateway のターゲットを書き足した |
 | `.box/agent/local/profile.toml` | `[egress.github]` を足した（手順 4） |
 | `.gitignore` | `agentcore/.cli/` をすべてコミットの対象から外した（デプロイ先の ARN が入るため） |
-| `app/agent/parse.py`、`app/agent/memory/session.py`、`app/agent/Dockerfile` | 日本語のコメントを足した。処理は変えていない |
+| `app/agent/parse.py` | 利用者の ID（`actorId`）を、英数字、ハイフン、アンダースコアの 1〜64 文字に限る検査を足した（log.md の 16）。日本語のコメントを足した |
+| `app/agent/memory/session.py`、`app/agent/Dockerfile` | 日本語のコメントを足した。処理は変えていない |
+
+雛形のままにした箇所についての注意:
+
+- `actorId` の検査は、文字の種類と長さだけを確かめます。呼び出し元が本人の `actorId` を指定しているかどうかは確かめていません。利用者ごとに記憶を分ける用途では、認証の結果から `actorId` を決める必要があります。
+- 同じセッションで `messages`（会話の履歴の全体）を送り直すと、過去の発言が重複するという指摘を、レビューで受けました。動作は確かめていません。このハンズオンは `prompt` だけを使います。
 
 モデルを変える場合は、`app/agent/model/load.py` と `agentcore/agentcore.json` の `modelId` を同じ値にします。AgentCore Runtime では、Box の Gateway が呼べるモデルが `modelId` の 1 つに限られます（log.md の 07、10）。
 
@@ -150,6 +156,16 @@ agentcore invoke --runtime agent \
 agentcore logs runtime --since 15m --query '"deny"'
 ```
 
+### テスト
+
+AWS を呼ばない処理（`app/agent/parse.py` の、呼び出しの本文の検査）にテストがあります。GitHub Actions が、このディレクトリで pytest を実行します。
+
+```bash
+# hands-on/002-strands-box-agentcore/ で実行する。
+python -m venv .venv && .venv/bin/pip install -r requirements-dev.txt
+.venv/bin/python -m pytest
+```
+
 ## 結果
 
 2026-12-20 に `us-west-2` で実行した結果です。出力の全体は [log.md](log.md) にあります。画像は、画面の撮影ではなく、伏せたあとの端末の出力（テキスト）から生成したものです。
@@ -162,6 +178,8 @@ agentcore logs runtime --since 15m --query '"deny"'
 | デプロイ先の呼び出し（手順 6） | 成功。`github` は 1 行（`Responsive is better than fast.`）が返り、`example` は `Tunnel connection failed: 403 Forbidden` で失敗した |
 | 拒否のログ（手順 7） | 成功。`example.com:443` への `net:connect` が、規則 `<default-deny>`、原因 `no_match` で `deny` と記録されていた |
 | 片付け | 成功。スタックと 3 つのロググループを削除した |
+
+手順 3〜7 の結果は、`actorId` の検査（log.md の 16）を足す前のコードのものです。検査を足したあとのコードは、手元（`agentcore dev`）での呼び出しだけを確かめています。
 
 手元での拒否（手順 3）。下半分は、コンテナの中で `box runs history` を実行して読んだ、Box の判定の記録です（公式の手順にない操作。log.md の 08）。
 

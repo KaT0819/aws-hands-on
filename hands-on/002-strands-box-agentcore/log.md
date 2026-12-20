@@ -51,6 +51,7 @@
   agentcore --version
 
   # box。インストーラを一時ディレクトリに保存し、内容を確かめてから実行した。
+  TMP_DIR=$(mktemp -d)
   # BOX_NO_MODIFY_PATH=1 は、シェルの起動ファイル（~/.zshrc など）を書き換えない指定。
   curl -fsSL https://raw.githubusercontent.com/strands-agents/box/a6565926dde991049769ab8f4afe14d6ec3d3f6e/install.sh -o "$TMP_DIR/install.sh"
   BOX_NO_MODIFY_PATH=1 sh "$TMP_DIR/install.sh"
@@ -173,7 +174,9 @@
   ```bash
   # agentcore dev が起動したコンテナの ID を調べる。
   CONTAINER_ID=$(docker ps --format '{{.ID}} {{.Image}}' | grep agentcore-dev | cut -d' ' -f1)
-  # 起動時の出力にある box ID を指定して、判定の履歴を表示する。
+  # agentcore dev の起動時の出力「running profile BoxHandsOn-agent with box ID b-...」にある box ID を設定する。
+  BOX_ID="<起動時の出力の box ID>"
+  # box ID を指定して、判定の履歴を表示する。
   docker exec "$CONTAINER_ID" /opt/box/box runs history "$BOX_ID"
   ```
   ```text
@@ -504,3 +507,34 @@
   | ECR、KMS、Lambda、CloudWatch Logs | 約 15 分の保存と、数 MB 以下のログ | $0.01 未満 |
 
 - 合計の見積もり: $0.1 未満。
+
+## 16. レビューの指摘に対応する（成功）
+
+PR のレビュー（CodeRabbit と、コミット時の自動のセキュリティの検査）の指摘への対応。AWS のリソースを削除したあとに行った。
+
+- 指摘 1（採用）: `app/agent/parse.py` は、呼び出しの本文の `actorId` を検査せずに、Memory の名前空間（`/users/{actorId}/facts`）に使う。`/` などを含む値で、別の名前空間を指す文字列を作れる。
+  - 操作: テストを先に書き（`tests/test_parse.py`）、実装の前に実行した。
+    ```bash
+    # hands-on/002-strands-box-agentcore/ で実行する。
+    python -m venv .venv && .venv/bin/pip install -r requirements-dev.txt
+    .venv/bin/python -m pytest
+    ```
+  - 結果（実装の前）:
+    ```text
+    E       Failed: DID NOT RAISE ValueError
+    8 failed, 14 passed in 0.04s
+    ```
+  - 直した内容: `actorId` を、英数字、ハイフン、アンダースコアの 1〜64 文字に限る検査を足した。合わない値は `ValueError` にする。
+  - 再実行の結果: `22 passed in 0.01s`。`parse.py` の行のカバレッジは 100%。
+  - 手元の Box での確認（`agentcore dev` と `agentcore invoke --local`）:
+    ```text
+    （"actorId":"user-123" の場合）
+    The fetch_site tool returned: "It's not fully shipped until it's fast."
+
+    （"actorId":"../other" の場合）
+    data: {"error": "actorId must be 1 to 64 characters of letters, digits, '-' or '_'", "error_type": "ValueError", "message": "An error occurred during streaming"}
+    ```
+  - 残り: この検査は、文字の種類と長さだけを確かめる。呼び出し元が本人の `actorId` を指定しているかどうかは確かめていない。雛形の Runtime は IAM の認証（SigV4）で呼び出され、利用者ごとの識別子を持たないためである。利用者ごとに記憶を分ける用途では、認証の結果（JWT の `sub` など）から `actorId` を決める必要がある。この変更を入れたコードは、AgentCore Runtime にはデプロイしていない（12、13 の結果は、変更の前のコードのもの）。
+- 指摘 2（採用）: 03 の `curl` の保存先の `TMP_DIR` と、08 の `BOX_ID` が、コマンドの例の中で設定されていなかった。設定する行を足した。
+- 指摘 3（見送り）: 同じセッションで `messages`（会話の履歴の全体）を送り直すと、キャッシュされた Agent の履歴に重ねて追加され、過去の発言が重複するという指摘（`app/agent/main.py`）。雛形の処理のままの箇所で、このハンズオンは `prompt` だけを使う。動作を確かめていないため、変更していない。README の「雛形から変えた点」に、未確認の指摘として書いた。
+- 指摘 4（見送り）: `agentcore/cdk/README.md` の、Secrets Manager への権限の付与の説明についての指摘。AgentCore CLI が生成した文書で、このハンズオンでは変更していない。

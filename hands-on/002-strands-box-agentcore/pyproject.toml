@@ -1,0 +1,4 @@
+# pytest の設定。GitHub Actions は、このディレクトリで `python -m pytest` を実行する。
+[tool.pytest.ini_options]
+# テストを探す場所。BoxHandsOn/ の中（.venv、node_modules）を探さないようにする。
+testpaths = ["tests"]
