@@ -1,0 +1,19 @@
+# images
+
+実行結果の画像を置きます。log.md から参照します。
+
+## 置いてある画像
+
+| ファイル名 | 内容 | 取得した日 |
+| --- | --- | --- |
+| `03-terminal-compare-two-models.png` | 比較対象の 2 つのモデルだけを `compare.py` で 1 回ずつ実行した出力（log.md の 14） | 2026-12-16 |
+
+## まだ取得していない画面
+
+| ファイル名 | 画面 | 伏せる箇所 |
+| --- | --- | --- |
+| `01-console-model-catalog.png` | Amazon Bedrock のコンソール（`us-west-2`）のモデルカタログで、Amazon Ergo-1.0 を表示した画面 | 右上のアカウントの表示（アカウント ID、ユーザー名） |
+| `04-terminal-invoke-minimal.png` | `python invoke_minimal.py "..."` を実行し、出力と `stopReason`、トークン数、`latencyMs` が表示された画面 | プロンプトのユーザー名とホスト名 |
+| `05-terminal-compare.png` | `python compare.py --models deepseek.v3.2,minimax.minimax-m2.5 --runs 2` を実行し、各行の成否と応答時間が表示された画面 | プロンプトのユーザー名とホスト名 |
+
+コンソールの画面は、ブラウザでの操作が必要なため、利用者が取得します。
