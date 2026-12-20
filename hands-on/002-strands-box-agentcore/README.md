@@ -1,6 +1,6 @@
 # 002 Strands Box でエージェントをサンドボックスの中で動かす
 
-Strands Box（プレビュー）を Amazon Bedrock AgentCore Runtime で動かし、エージェントの通信が、プロファイルで許可した接続先だけに限られることを確かめるハンズオンです。公式の手順「[Get started with Strands Box on AgentCore Runtime](https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/runtime-get-started-box.html)」に沿っています。リージョン、モデル、Python の版は、公式の手順の指定ではなく、このハンズオンで選んだ条件です（「前提」を参照）。
+Strands Box（プレビュー）を Amazon Bedrock AgentCore Runtime で動かし、エージェントの通信が、プロファイルで許可した接続先だけに限られることを確かめるハンズオンです。公式の手順「[Get started with Strands Box on AgentCore Runtime](https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/runtime-get-started-box.html)」に沿っています。リージョン、モデル、Python の版は、このハンズオンで選んだ条件です（「前提」を参照）。
 
 - 対象: Amazon Bedrock AgentCore（Runtime、Gateway、Memory）、Strands Box、Strands Agents
 - 確かめた日: 2026-12-20（AgentCore CLI 1.7.0、box 0.4.1）
@@ -26,7 +26,7 @@ Strands Box はプレビューです。コマンドと機能は、一般提供�
 ## 前提
 
 - AWS アカウントと、`hands-on` という名前の AWS CLI のプロファイル
-- リージョン: `us-west-2`（オレゴン）。公式の手順はリージョンを指定していません。条件は、Runtime のプラットフォームのバージョン V2 に対応したリージョンを選ぶことです。このハンズオンでは、検証環境としてオレゴンを選びました。
+- リージョン: Box のプロジェクトは、AgentCore Runtime のバージョン V2 で動きます。V2（ARM64）に対応しているリージョンは、2026-12-20 の時点で 21 あります（[対応リージョンの一覧](https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/agentcore-regions.html)）。このハンズオンでは、この中からオレゴン（`us-west-2`）を選びました。
 - 実行環境（公式の条件）: Apple シリコンの Mac（macOS 15 以上）か Linux の ARM64、Node.js 20.12 以上、Python 3.10 以上、uv、Docker（または Podman、Finch）
 - 実行環境（このハンズオンで使う版）: Python 3.15。コンテナのベースイメージは `python:3.15-slim-trixie`、`requires-python` は `>=3.15`、テストは Python 3.15.3 で実行しています（log.md の 17）。2026-12-20 のデプロイの結果は、Python 3.12 のイメージで得たものです。Python 3.15 のイメージは、実行する PC での実行（`agentcore dev`）までを確かめています
 - 必要な権限: AgentCore の API の呼び出しと、CDK のブートストラップのロールの引き受け。公式の「[Use the AgentCore CLI](https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/agentcore-get-started-cli.html)」を参照
