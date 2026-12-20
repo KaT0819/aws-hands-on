@@ -7,6 +7,7 @@ AWS の新しいサービスと機能を、手元で動かして確かめるた�
 | 番号 | 題名 | 対象 | 状態 |
 | --- | --- | --- | --- |
 | 001 | [Amazon Ergo を Amazon Bedrock で呼び、近い価格帯のモデルと比べる](hands-on/001-amazon-ergo-bedrock/) | Amazon Bedrock、Amazon Ergo-1.0 | Ergo の呼び出しは未成功（SCP による拒否）。比較対象は確認済み |
+| 002 | [Strands Box でエージェントをサンドボックスの中で動かす](hands-on/002-strands-box-agentcore/) | Amazon Bedrock AgentCore、Strands Box（プレビュー） | 確認済み（手元での拒否、許可後の成功、デプロイ先の成功と拒否、拒否のログ）。リソースは削除済み |
 
 ## 構成
 

@@ -1,0 +1,27 @@
+# Local environment (loaded by `agentcore dev`; never commit secrets)
+.env.local
+.env*.local
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+
+# Node
+node_modules/
+
+# AgentCore CLI の状態。雛形は deployed-state.json だけをコミットの対象にするが、
+# このリポジトリは public のため、デプロイ先の ARN（アカウント ID を含む）が入る
+# deployed-state.json も含めて、すべて対象から外す。
+agentcore/.cli/
+
+# AgentCore build cache (CodeZip dependency staging)
+agentcore/.cache/
+
+# CDK
+agentcore/cdk/cdk.out/
+
+# Box (written by agentcore build, deploy and dev; .box/<agent>/local is committed)
+.box/*/aws/
+.box-dist/
+.box-dev/
