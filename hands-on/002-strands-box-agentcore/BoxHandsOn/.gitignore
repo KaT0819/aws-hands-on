@@ -10,7 +10,7 @@ __pycache__/
 # Node
 node_modules/
 
-# AgentCore CLI の状態。雛形は deployed-state.json だけをコミットの対象にするが、
+# AgentCore CLI の状態。テンプレートは deployed-state.json だけをコミットの対象にするが、
 # このリポジトリは public のため、デプロイ先の ARN（アカウント ID を含む）が入る
 # deployed-state.json も含めて、すべて対象から外す。
 agentcore/.cli/

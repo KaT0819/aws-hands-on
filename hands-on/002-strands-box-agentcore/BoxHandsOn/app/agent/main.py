@@ -1,4 +1,4 @@
-# このファイルは `agentcore create --template agent-python-strands-box-container` の雛形に、
+# このファイルは `agentcore create --template agent-python-strands-box-container` のテンプレートに、
 # 公式の手順の `fetch_site` ツールと、日本語のコメントを足したものです。
 # 手順: https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/runtime-get-started-box.html
 
@@ -18,13 +18,13 @@ from parse import parse_payload
 # AgentCore Memory を使うセッション管理を返す関数。Memory がなければ None を返す。
 from memory.session import get_memory_session_manager
 
-# モデルに渡すシステムプロンプト。雛形のまま。
+# モデルに渡すシステムプロンプト。テンプレートのまま。
 DEFAULT_SYSTEM_PROMPT = "You are a helpful assistant. Use tools when appropriate."
 
 # モデルが呼べるツールの一覧。下で 1 つずつ追加する。
 tools = []
 
-# 雛形に最初からあるツール。2 つの整数の和を返す。通信をしない。
+# テンプレートに最初からあるツール。2 つの整数の和を返す。通信をしない。
 @tool
 def add_numbers(a: int, b: int) -> int:
     """Return the sum of two numbers"""

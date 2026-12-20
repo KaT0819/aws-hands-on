@@ -73,7 +73,7 @@
   ```bash
   # box の利用状況の送信を止める。
   box telemetry off
-  # 最初のデプロイで CloudWatch Transaction Search が有効にならないようにする（アカウント全体の設定を変えないため）。
+  # CloudWatch Transaction Search を無効のままにする。
   agentcore config transactionSearch false
   # AgentCore CLI の利用状況の送信を止める（CLI の初回の案内に従った）。
   agentcore config telemetry.enabled false
@@ -84,6 +84,8 @@
   false
   false
   ```
+- `transactionSearch` を無効にした理由: Transaction Search は、アプリケーションのトレース（スパン）をすべて CloudWatch Logs に取り込み、検索できるようにする機能である。AgentCore では、エージェントのトレースを CloudWatch で見るために使い、AgentCore CLI が最初のデプロイで有効にする。この設定はアカウント全体に適用される。有効にすると、X-Ray に送られるすべてのスパンの取り込み先が CloudWatch Logs（`aws/spans` ロググループ）に切り替わり、料金も CloudWatch の体系に変わる。同じアカウントのほかのアプリケーションにも影響するため、無効にした。今回はトレースを使わず、ログで動作を確かめる。
+- 出典: <https://docs.aws.amazon.com/AmazonCloudWatch/latest/monitoring/Enable-TransactionSearch.html>
 - 補足: `agentcore config` は `~/.agentcore/config.json` に書く。実行の前は `installationId` だけがあり、実行のあとに `"telemetry": {"enabled": false}` と `"transactionSearch": false` が加わった。
 
 ## 05. CDK のブートストラップの有無を確かめる（成功）
@@ -102,6 +104,7 @@
 
 - 操作（`hands-on/002-strands-box-agentcore/` で実行）:
   ```bash
+  # --template は、プロジェクト一式を生成するテンプレートの指定（Box の中で Strands Agents のエージェントを動かすコンテナ用）。
   # --skip-git は、プロジェクトの中に別の Git リポジトリを作らない指定（このリポジトリの中に置くため）。
   agentcore create --name BoxHandsOn --template agent-python-strands-box-container --skip-git
   ```
@@ -116,10 +119,9 @@
   Warning: the Box gateway 'agent-box-egress' sends its APPLICATION_LOGS to CloudWatch Logs, which keeps them for 90 days. They can hold the request and response bodies of its calls, prompts and completions included. To stop them, set "enableApplicationLogs": false on that gateway in agentcore/agentcore.json
   created project 'BoxHandsOn' in ./BoxHandsOn
   ```
-- 公式の手順との違い: 公式の例は `--name MyBoxProject` で、`--skip-git` を付けない。名前は `BoxHandsOn` にした。
 - 分かったこと:
-  - 雛形の `agentcore/agentcore.json` は、Box のバージョンを `0.3.3` と指定している（実行する PC に入れた `box` は 0.4.1）。
-  - 雛形の既定のモデルは `global.anthropic.claude-sonnet-5-5`（`app/agent/model/load.py` と `agentcore.json` の `modelId`）。
+  - テンプレートの `agentcore/agentcore.json` は、Box のバージョンを `0.3.3` と指定している（実行する PC に入れた `box` は 0.4.1）。
+  - テンプレートの既定のモデルは `global.anthropic.claude-sonnet-5-5`（`app/agent/model/load.py` と `agentcore.json` の `modelId`）。
 
 ## 07. モデルを DeepSeek V3.2 に差し替える（成功）
 
@@ -169,7 +171,7 @@
   ```
 - 原因: プロファイルに `api.github.com` を許可する規則がないため、Box が接続を拒否した。公式の手順の記述と一致する。
   > The agent reports that the fetch failed with `Tunnel connection failed: 403 Forbidden`. Box denied the request because no rule in the profile allows `api.github.com`.
-- 追加の確認（公式の手順にない操作）: 実行する PC のコンテナの中で、Box の判定の記録を読んだ。
+- 追加の確認: 実行する PC のコンテナの中で、Box の判定の記録を読んだ。
   ```bash
   # agentcore dev が起動したコンテナの ID を調べる。
   CONTAINER_ID=$(docker ps --format '{{.ID}} {{.Image}}' | grep agentcore-dev | cut -d' ' -f1)
@@ -392,7 +394,7 @@
   ```
 - 分かったこと: 公式の手順の表の 5 つの項目（`action`、`resource`、`verdict`、`rule`、`cause`）が、表と同じ値で記録されている。
   > The `<default-deny>` rule and the `no_match` cause mean that no rule in the policy permitted the request.
-- 追加の確認（公式の手順にない操作）: 許可の記録も読んだ。
+- 追加の確認: 許可の記録も読んだ。
   ```bash
   agentcore logs runtime --since 20m --query '"strands.box.policy.decision"'
   ```
@@ -532,21 +534,21 @@ PR のレビュー（CodeRabbit と、コミット時の自動のセキュリテ
     （"actorId":"../other" の場合）
     data: {"error": "actorId must be 1 to 64 characters of letters, digits, '-' or '_'", "error_type": "ValueError", "message": "An error occurred during streaming"}
     ```
-  - 残り: この検査は、文字の種類と長さだけを確かめる。呼び出し元が本人の `actorId` を指定しているかどうかは確かめていない。雛形の Runtime は IAM の認証（SigV4）で呼び出され、利用者ごとの識別子を持たないためである。利用者ごとに記憶を分ける用途では、認証の結果（JWT の `sub` など）から `actorId` を決める必要がある。この変更を入れたコードは、AgentCore Runtime にはデプロイしていない（12、13 の結果は、変更の前のコードのもの）。
+  - 残り: この検査は、文字の種類と長さだけを確かめる。呼び出し元が本人の `actorId` を指定しているかどうかは確かめていない。テンプレートの Runtime は IAM の認証（SigV4）で呼び出され、利用者ごとの識別子を持たないためである。利用者ごとに記憶を分ける用途では、認証の結果（JWT の `sub` など）から `actorId` を決める必要がある。この変更を入れたコードは、AgentCore Runtime にはデプロイしていない（12、13 の結果は、変更の前のコードのもの）。
 - 指摘 2（採用）: 03 の `curl` の保存先の `TMP_DIR` と、08 の `BOX_ID` が、コマンドの例の中で設定されていなかった。設定する行を足した。
-- 指摘 3（見送り）: 同じセッションで `messages`（会話の履歴の全体）を送り直すと、キャッシュされた Agent の履歴に重ねて追加され、過去の発言が重複するという指摘（`app/agent/main.py`）。雛形の処理のままの箇所で、このハンズオンは `prompt` だけを使う。動作を確かめていないため、変更していない。README の「雛形から変えた点」に、未確認の指摘として書いた。
+- 指摘 3（見送り）: 同じセッションで `messages`（会話の履歴の全体）を送り直すと、キャッシュされた Agent の履歴に重ねて追加され、過去の発言が重複するという指摘（`app/agent/main.py`）。テンプレートの処理のままの箇所で、このハンズオンは `prompt` だけを使う。動作を確かめていないため、変更していない。README の「テンプレートから変えた点」に、未確認の指摘として書いた。
 - 指摘 4（見送り）: `agentcore/cdk/README.md` の、Secrets Manager への権限の付与の説明についての指摘。AgentCore CLI が生成した文書で、このハンズオンでは変更していない。
 
 ## 17. Python を 3.15 に上げ、モデルを変えた理由の根拠を確かめる（成功。デプロイは未実施）
 
 - 操作（2026-12-20）: python.org で最新の安定版を確かめ、次の箇所を Python 3.15 に合わせた。
-  - `app/agent/Dockerfile`: ベースイメージを `python:3.12-slim-trixie` から `python:3.15-slim-trixie` に変えた。
-  - `app/agent/pyproject.toml`: `requires-python` を `>=3.10` から `>=3.15` に変え、`uv lock` で `uv.lock` を作り直した。
+  - `app/agent/Dockerfile`: ベースイメージを `python:3.15-slim-trixie` に変えた。
+  - `app/agent/pyproject.toml`: `requires-python` を `>=3.15` に変え、`uv lock` で `uv.lock` を作り直した。
   - `.python-version`（このディレクトリと `app/agent/`）と、GitHub Actions の `python-version` を 3.15 にした。
 - 確かめたこと:
   - 最新の安定版は Python 3.15.3（2026-12-08 公開）。出典: <https://www.python.org/downloads/>
-  - 依存（`strands-agents` 1.70.0、`bedrock-agentcore` 1.26.1、`botocore` 1.43.127、`aws-opentelemetry-distro` 0.21.0）は、Python 3.15 で解決でき、読み込めた。PyPI の `requires_python` は、どれも `>=3.10` である。分類（classifiers）に 3.15 を挙げているパッケージは、この中にはなかった。
-  - 公式の「Use the AgentCore CLI」の前提条件は「Python 3.10 or later」である。今回の構成はコンテナ（`"build": "Container"`）のため、Runtime で動く Python は、Dockerfile のベースイメージで決まる。
+  - 依存（`strands-agents` 1.70.0、`bedrock-agentcore` 1.26.1、`botocore` 1.43.127、`aws-opentelemetry-distro` 0.21.0）は、Python 3.15 で解決でき、読み込めた。分類（classifiers）に 3.15 を挙げているパッケージは、この中にはなかった。
+  - 今回の構成はコンテナ（`"build": "Container"`）のため、Runtime で動く Python は、Dockerfile のベースイメージで決まる。
 - 結果（実行する PC での実行）: `agentcore dev` が Python 3.15 のイメージをビルドし、Box の中でエージェントが起動した。コンテナの中の Python は 3.15.3 だった。
   ```text
   [agent]   alias       /app/.venv/bin/python -> /usr/local/bin/python3.15  (interpreter spelling)
@@ -554,12 +556,12 @@ PR のレビュー（CodeRabbit と、コミット時の自動のセキュリテ
   ```
   12 と同じ内容の `agentcore invoke --local` を 1 回実行し、`github` は成功、`example` は `403 Forbidden` で失敗した（`status=200`、入力 638、出力 170 トークン）。
 - テスト: Python 3.15.3 で `22 passed`。
-- 未実施: Python 3.15 のイメージでの `agentcore deploy` は行っていない。11〜14 のデプロイの結果は、Python 3.12 のイメージで得たものである。
+- 未実施: Python 3.15 のイメージでの `agentcore deploy` は行っていない。11〜14 のデプロイの結果は、ベースイメージを変える前のイメージで得たものである。
 - モデルの単価（07 の理由の根拠。Standard、`us-west-2`、100 万トークンあたり）: AWS Price List API の `us-west-2` の料金表で確かめた（2026-12-20 に取得）。
 
   | モデル | 入力 | 出力 |
   | --- | ---: | ---: |
-  | Claude Sonnet 5.5（グローバル。雛形の既定の `global.anthropic.claude-sonnet-5-5`） | $2.00 | $10.00 |
+  | Claude Sonnet 5.5（グローバル。テンプレートの既定の `global.anthropic.claude-sonnet-5-5`） | $2.00 | $10.00 |
   | DeepSeek V3.2（`deepseek.v3.2`） | $0.62 | $1.85 |
 
 - 出典: <https://aws.amazon.com/bedrock/pricing/>。取得した料金表は、`https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/<オファー>/current/us-west-2/index.json` の `AmazonBedrockFoundationModels`（Claude Sonnet 5.5。公開日 2026-12-18）と `AmazonBedrock`（DeepSeek V3.2。公開日 2026-12-11）。

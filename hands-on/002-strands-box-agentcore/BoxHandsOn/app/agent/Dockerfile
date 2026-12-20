@@ -1,8 +1,8 @@
 # `agentcore create --template agent-python-strands-box-container` が生成した Dockerfile。
 # 流れ: Python のイメージ → uv を入れる → box（Linux arm64 の公開リリース）を取得して SHA-256 を照合 →
 # 依存を入れる → アプリを複写 → Box のプロファイルを利用者のホームに置く → `box run` を起動コマンドにする。
-# エージェント（uvicorn）は、box が自分のサンドボックスの中で起動する。英語のコメントは雛形のまま。
-# ベースイメージは、雛形の python:3.12-slim-trixie から Python 3.15 に変えている。
+# エージェント（uvicorn）は、box が自分のサンドボックスの中で起動する。英語のコメントはテンプレートのまま。
+# ベースイメージは、テンプレートの既定から Python 3.15 に変えている。
 FROM public.ecr.aws/docker/library/python:3.15-slim-trixie
 
 RUN apt-get update && apt-get upgrade -y && rm -rf /var/lib/apt/lists/*

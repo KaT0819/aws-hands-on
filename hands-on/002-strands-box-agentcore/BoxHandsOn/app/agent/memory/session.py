@@ -1,4 +1,4 @@
-# AgentCore Memory を使うセッション管理を作る。雛形の処理に日本語のコメントを足したもの。
+# AgentCore Memory を使うセッション管理を作る。テンプレートの処理に日本語のコメントを足したもの。
 import os
 from typing import Optional
 

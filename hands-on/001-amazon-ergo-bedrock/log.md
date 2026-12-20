@@ -238,7 +238,7 @@
 
 ## 16. Python を 3.15 に上げる（成功）
 
-- 操作（2026-12-20）: python.org で最新の安定版を確かめ、`.python-version` と GitHub Actions の `python-version` を 3.15 にした。README の前提を「Python 3.10 以上」から、実際に使った版に書き換えた。
+- 操作（2026-12-20）: python.org で最新の安定版を確かめ、`.python-version` と GitHub Actions の `python-version` を 3.15 にした。README の前提に、実際に使った版を書いた。
 - 確かめたこと: 最新の安定版は Python 3.15.3（2026-12-08 公開）。出典: <https://www.python.org/downloads/>
 - 結果: Python 3.15.3（`python:3.15-slim-trixie` のイメージ）で `pytest` を実行し、`98 passed`、カバレッジは 99.32% だった。コードの変更は、コメントの文言だけである。
 

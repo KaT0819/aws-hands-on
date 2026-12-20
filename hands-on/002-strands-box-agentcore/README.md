@@ -1,6 +1,6 @@
 # 002 Strands Box でエージェントをサンドボックスの中で動かす
 
-Strands Box（プレビュー）を Amazon Bedrock AgentCore Runtime で動かし、エージェントの通信が、プロファイルで許可した接続先だけに限られることを確かめるハンズオンです。公式の手順「[Get started with Strands Box on AgentCore Runtime](https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/runtime-get-started-box.html)」に沿っています。
+Strands Box（プレビュー）を Amazon Bedrock AgentCore Runtime で動かし、エージェントの通信が、プロファイルで許可した接続先だけに限られることを確かめるハンズオンです。公式の手順「[Get started with Strands Box on AgentCore Runtime](https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/runtime-get-started-box.html)」に沿っています。プロジェクトは、AgentCore CLI の `agentcore create` にある Box 用のテンプレート（プロジェクト一式を生成する仕組み）から作ります。
 
 - 対象: Amazon Bedrock AgentCore（Runtime、Gateway、Memory）、Strands Box、Strands Agents
 - 確かめた日: 2026-12-20（AgentCore CLI 1.7.0、box 0.4.1）
@@ -27,10 +27,10 @@ Strands Box はプレビューです。コマンドと機能は、一般提供�
 
 - AWS アカウントと、`hands-on` という名前の AWS CLI のプロファイル
 - リージョン: Box のプロジェクトは、AgentCore Runtime のバージョン V2 で動きます。V2（ARM64）に対応しているリージョンは、2026-12-20 の時点で 21 あります（[対応リージョンの一覧](https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/agentcore-regions.html)）。このハンズオンでは、この中からオレゴン（`us-west-2`）を選びました。
-- 実行環境（公式の条件）: Apple シリコンの Mac（macOS 15 以上）か Linux の ARM64、Node.js 20.12 以上、Python 3.10 以上、uv、Docker（または Podman、Finch）
-- 実行環境（このハンズオンで使う版）: Python 3.15。コンテナのベースイメージは `python:3.15-slim-trixie`、`requires-python` は `>=3.15`、テストは Python 3.15.3 で実行しています（log.md の 17）。2026-12-20 のデプロイの結果は、Python 3.12 のイメージで得たものです。Python 3.15 のイメージは、実行する PC での実行（`agentcore dev`）までを確かめています
+- 実行環境: Apple シリコンの Mac（macOS 15 以上）か Linux の ARM64、Node.js 20.12 以上、Python 3.15、uv、Docker（または Podman、Finch）
+- Python の版: コンテナのベースイメージは `python:3.15-slim-trixie`、`requires-python` は `>=3.15`、テストは Python 3.15.3 で実行しています（log.md の 17）。2026-12-20 のデプロイの結果は、ベースイメージを変える前のイメージで得たものです。Python 3.15 のイメージは、実行する PC での実行（`agentcore dev`）までを確かめています
 - 必要な権限: AgentCore の API の呼び出しと、CDK のブートストラップのロールの引き受け。公式の「[Use the AgentCore CLI](https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/agentcore-get-started-cli.html)」を参照
-- モデル: `deepseek.v3.2`（DeepSeek V3.2。`us-west-2` のリージョン内推論で呼ぶ）。雛形の既定から変えています（手順 2 の「既定のモデルを変えた理由」）
+- モデル: `deepseek.v3.2`（DeepSeek V3.2。`us-west-2` のリージョン内推論で呼ぶ）。テンプレートの既定から変えています（手順 2 の「既定のモデルを変えた理由」）
 
 インフラの構築は、公式の手順どおり AgentCore CLI で行います（このリポジトリの「Terraform で構築する」という決まりの例外です）。AgentCore CLI は、内部で AWS CDK を使い、CloudFormation のスタックを 1 つ作ります。
 
@@ -61,16 +61,20 @@ box --version
 # box の利用状況の送信を止める（既定では送信される）。
 box telemetry off
 
-# 最初のデプロイで CloudWatch Transaction Search が有効にならないようにする（アカウント全体の設定を変えないため）。
+# CloudWatch Transaction Search を無効のままにする（理由は下の説明）。
 agentcore config transactionSearch false
 ```
 
+`transactionSearch` の行は、CloudWatch の Transaction Search を無効のままにする設定です。Transaction Search は、アプリケーションのトレース（スパン）をすべて CloudWatch Logs に取り込み、検索できるようにする機能です。AgentCore では、エージェントのトレースを CloudWatch で見るために使い、AgentCore CLI が最初のデプロイで有効にします。
+
+この設定は、アカウント全体に適用されます。有効にすると、X-Ray に送られるすべてのスパンの取り込み先が CloudWatch Logs（`aws/spans` ロググループ）に切り替わり、料金も CloudWatch の体系に変わります（[Transaction Search を有効にする](https://docs.aws.amazon.com/AmazonCloudWatch/latest/monitoring/Enable-TransactionSearch.html)）。同じアカウントのほかのアプリケーションにも影響するため、無効にしました。今回はトレースを使わず、ログで動作を確かめます。
+
 ### 2. プロジェクトを用意する
 
-このディレクトリの `BoxHandsOn/` は、次のコマンドで作った雛形に、手順 3 と 4 の変更を加えたものです。
+このディレクトリの `BoxHandsOn/` は、次のコマンドでテンプレートから生成したプロジェクトに、手順 3 と 4 の変更を加えたものです。
 
 ```bash
-# 参考: 雛形から作り直す場合のコマンド。このリポジトリを使う場合は実行しない。
+# 参考: テンプレートから作り直す場合のコマンド。このリポジトリを使う場合は実行しない。
 agentcore create --name BoxHandsOn --template agent-python-strands-box-container --skip-git
 ```
 
@@ -88,7 +92,7 @@ cd BoxHandsOn
 (cd app/agent && uv sync)
 ```
 
-雛形から変えた点は次のとおりです。
+テンプレートから変えた点は次のとおりです。
 
 | ファイル | 変えた内容 |
 | --- | --- |
@@ -100,14 +104,14 @@ cd BoxHandsOn
 | `app/agent/parse.py` | 利用者の ID（`actorId`）を、英数字、ハイフン、アンダースコアの 1〜64 文字に限る検査を足した（log.md の 16）。日本語のコメントを足した |
 | `app/agent/memory/session.py`、`app/agent/Dockerfile` | 日本語のコメントを足した。処理は変えていない |
 
-雛形のままにした箇所についての注意:
+テンプレートのままにした箇所についての注意:
 
 - `actorId` の検査は、文字の種類と長さだけを確かめます。呼び出し元が本人の `actorId` を指定しているかどうかは確かめていません。利用者ごとに記憶を分ける用途では、認証の結果から `actorId` を決める必要があります。
 - 同じセッションで `messages`（会話の履歴の全体）を送り直すと、過去の発言が重複するという指摘を、レビューで受けました。動作は確かめていません。このハンズオンは `prompt` だけを使います。
 
 #### 既定のモデルを変えた理由
 
-公式の Box の手順のページには、モデルの指定がありません。モデルは、雛形が生成する `app/agent/model/load.py` で決まります（公式の「[Use the AgentCore CLI](https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/agentcore-get-started-cli.html)」の「Project structure」に記載）。雛形の既定は `global.anthropic.claude-sonnet-5-5` です。このハンズオンでは、次の 2 つの理由で `deepseek.v3.2` に変えました。
+エージェントが使うモデルは、テンプレートが生成する `app/agent/model/load.py` で決まります。テンプレートの既定は `global.anthropic.claude-sonnet-5-5` です。このハンズオンでは、次の 2 つの理由で `deepseek.v3.2` に変えました。
 
 - 検証の費用を抑えるため。100 万トークンあたりの単価（Standard、`us-west-2`）は、既定のモデルが入力 $2.00、出力 $10.00（グローバル）、DeepSeek V3.2 が入力 $0.62、出力 $1.85 です（2026-12-20 に AWS Price List API で確認。[Amazon Bedrock の料金](https://aws.amazon.com/bedrock/pricing/)）。
 - モデルの呼び出しをオレゴンの中で完結させるため。`global.` で始まる ID は、リクエストを複数のリージョンに振り分けるプロファイルです。`deepseek.v3.2` は、`us-west-2` のリージョン内推論で呼べます。
@@ -197,7 +201,7 @@ python3.15 -m venv .venv && .venv/bin/pip install -r requirements-dev.txt
 
 手順 3〜7 の結果は、`actorId` の検査（log.md の 16）を足す前のコードのものです。検査を足したあとのコードは、実行する PC（`agentcore dev`）での呼び出しだけを確かめています。
 
-実行する PC での拒否（手順 3）。下半分は、コンテナの中で `box runs history` を実行して読んだ、Box の判定の記録です（公式の手順にない操作。log.md の 08）。
+実行する PC での拒否（手順 3）。下半分は、コンテナの中で `box runs history` を実行して読んだ、Box の判定の記録です（log.md の 08）。
 
 ![実行する PC での実行で、api.github.com への接続が拒否された端末の出力](images/01-local-denied.png)
 
@@ -215,7 +219,7 @@ python3.15 -m venv .venv && .venv/bin/pip install -r requirements-dev.txt
 
 実行して分かったことは次のとおりです。
 
-- 失敗した試行はなかった。雛形の既定のモデルでの呼び出しは試していない。
+- 失敗した試行はなかった。テンプレートの既定のモデルでの呼び出しは試していない。
 - `agentcore build` は、`modelId` のモデルだけを許可する IAM ポリシー（`agentcore/box-bedrock-policy.json`）を生成した。
 - AgentCore Memory の呼び出しも、Box が 1 件ずつ判定していた（log.md の 13）。
 - DeepSeek V3.2 の応答の本文に、`<｜DSML｜function_calls` という文字列が含まれた。ツールの呼び出し自体は行われた。原因は調べていない。

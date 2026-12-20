@@ -26,12 +26,12 @@ def test_actor_id_outside_allowlist_is_rejected(actor_id):
         parse_payload({"prompt": "hi", "actorId": actor_id})
 
 
-# actorId が空文字の場合は、既定の "default" になる（雛形の動作のまま）。
+# actorId が空文字の場合は、既定の "default" になる（テンプレートの動作のまま）。
 def test_empty_actor_id_falls_back_to_default():
     assert parse_payload({"prompt": "hi", "actorId": ""}) == ("hi", "default")
 
 
-# actorId が文字列でない場合は拒否する（雛形の動作のまま）。
+# actorId が文字列でない場合は拒否する（テンプレートの動作のまま）。
 def test_non_string_actor_id_is_rejected():
     with pytest.raises(ValueError, match="actorId must be a string"):
         parse_payload({"prompt": "hi", "actorId": 123})

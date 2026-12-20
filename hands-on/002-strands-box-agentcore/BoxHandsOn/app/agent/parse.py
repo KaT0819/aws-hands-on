@@ -1,5 +1,5 @@
 # 呼び出しの本文（JSON）を検査して、プロンプトと利用者の ID を取り出す。
-# 雛形の処理に、日本語のコメントと、利用者の ID（actorId）の文字の検査を足したもの。
+# テンプレートの処理に、日本語のコメントと、利用者の ID（actorId）の文字の検査を足したもの。
 import re
 from typing import Any
 
@@ -56,7 +56,7 @@ def parse_payload(payload: dict):
     # 空文字の場合も "default" にする。
     if not actor_id:
         actor_id = "default"
-    # 使える文字と長さに合わない値は拒否する（雛形にない検査）。
+    # 使える文字と長さに合わない値は拒否する（テンプレートにない検査）。
     if not _ACTOR_ID_PATTERN.fullmatch(actor_id):
         raise ValueError("actorId must be 1 to 64 characters of letters, digits, '-' or '_'")
     # messages（会話の履歴）があれば、prompt より優先する。
