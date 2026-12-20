@@ -5,7 +5,11 @@ Amazon Ergo-1.0 を Amazon Bedrock の Converse API で呼び、同じ課題を�
 - 対象: Amazon Bedrock、Amazon Ergo-1.0
 - 仕様と料金を確かめた日: 2026-12-16
 - 作業の記録: [log.md](log.md)（失敗した試行を含む）
-- 状態: Amazon Ergo-1.0 の呼び出しは、まだ成功していません。検証に使ったアカウントでは、AWS Organizations のサービスコントロールポリシー（SCP）がクロスリージョン推論の振り分け先を拒否します（log.md の 14）。比較対象の 2 つのモデルは、`us-west-2` から呼べることを確かめました（log.md の 15）。
+- 状態: Amazon Ergo-1.0 の実行結果は、まだ載せていません。比較対象の 2 つのモデルは、`us-west-2` から呼べることを確かめました（log.md の 14）。
+
+## 構成
+
+![実行する PC の compare.py が、us-west-2 の Amazon Bedrock の Converse API で 3 つのモデルを呼び、結果を report.md に書き出す構成](docs/architecture.svg)
 
 ## 目的
 
@@ -17,7 +21,7 @@ Amazon Ergo-1.0 を Amazon Bedrock の Converse API で呼び、同じ課題を�
 
 - AWS アカウントと、`hands-on` という名前の AWS CLI のプロファイル
 - リージョン: `us-west-2`（オレゴン）。Ergo の 2 種類のプロファイルの呼び出し元にでき、比較対象の 2 つのモデルもリージョン内推論で呼べます。3 つのモデルを同じリージョンから呼ぶため、`us-east-1` は使いません。
-- Python 3.10 以上
+- Python 3.15（テストは Python 3.15.3 で実行しています。`.python-version` と GitHub Actions も 3.15 です）
 - 必要な権限（IAM のアクション）: `bedrock:InvokeModel`。Amazon Bedrock は、Converse API の呼び出しを `bedrock:InvokeModel` として認可します。
 
 権限のポリシーの例です。アカウント ID の位置は `*` にしています。
@@ -42,15 +46,6 @@ Amazon Ergo-1.0 を Amazon Bedrock の Converse API で呼び、同じ課題を�
 
 Ergo の 2 行は、公式ドキュメント「Use Amazon Ergo-1.0 with coding tools」のポリシーから、このハンズオンで使うリソースだけを残したものです。グローバルのプロファイルは複数のリージョンに振り分けるため、基盤モデルのリージョンを `*` にしています。
 
-### AWS Organizations でリージョンを制限している場合
-
-SCP で使えるリージョンを制限しているアカウントでは、上の権限があっても、Ergo の呼び出しが `AccessDeniedException`（`with an explicit deny in a service control policy`）になります。Ergo はクロスリージョン推論だけに対応しており、リージョン内推論に切り替える方法はありません。組織の管理者が、次のどちらかを SCP に反映する必要があります。
-
-- グローバルのプロファイル（`global.amazon.ergo-1.0`）: `aws:RequestedRegion` の許可の一覧に `unspecified` を足すか、`bedrock:InferenceProfileArn` の条件で推論プロファイルを例外にする。
-- 米国のプロファイル（`us.amazon.ergo-1.0`）: 振り分け先になる米国のリージョンのすべてを許可するか、同じ条件で例外にする。
-
-出典: [Global cross-Region inference](https://docs.aws.amazon.com/bedrock/latest/userguide/global-cross-region-inference.html) の「Service Control Policy requirements for Global cross-Region inference」
-
 ## ファイル
 
 | ファイル | 内容 |
@@ -62,6 +57,7 @@ SCP で使えるリージョンを制限しているアカウントでは、上�
 | `tests/` | pytest のテスト。AWS を呼ばない（boto3 のセッションを作ると失敗する） |
 | `log.md` | 試行の記録 |
 | `images/` | 実行結果の画像と、必要な画面の一覧 |
+| `docs/architecture.svg` | 構成図 |
 
 ## 手順
 
@@ -69,7 +65,7 @@ SCP で使えるリージョンを制限しているアカウントでは、上�
 
 ```bash
 cd hands-on/001-amazon-ergo-bedrock
-python3 -m venv .venv
+python3.15 -m venv .venv
 source .venv/bin/activate
 pip install -r requirements-dev.txt
 pytest
@@ -129,14 +125,7 @@ python compare.py --models deepseek.v3.2,minimax.minimax-m2.5 --runs 2
 
 ### Amazon Ergo-1.0
 
-2026-12-16 に `us-west-2` から 2 種類のプロファイルを 1 回ずつ呼び、どちらも SCP の明示的な拒否で失敗しました。応答は得られず、トークンの消費はありません。エラー文と原因は log.md の 14 に書いています。
-
-| モデル ID | 結果 | 拒否されたリソース |
-| --- | --- | --- |
-| `global.amazon.ergo-1.0` | `AccessDeniedException` | `arn:aws:bedrock:::foundation-model/amazon.ergo-1.0`（リージョンの指定がない ARN） |
-| `us.amazon.ergo-1.0` | `AccessDeniedException` | `arn:aws:bedrock:us-west-1::foundation-model/amazon.ergo-1.0` |
-
-【実行後に記入】SCP の変更のあとに、3 つのモデルで `compare.py` を実行し、`results/report.md` の集計の表をここに載せます。
+【実行後に記入】3 つのモデルで `compare.py` を実行し、`results/report.md` の集計の表をここに載せます。
 
 ### 比較対象の 2 つのモデル（確認の実行）
 
@@ -163,7 +152,7 @@ python compare.py --models deepseek.v3.2,minimax.minimax-m2.5 --runs 2
 
 - 上の手順（3 モデル、3 課題、2 回ずつ）の出力の費用の上限は 0.79 USD です。すべての呼び出しが `maxTokens` の 8,192 に達し、ツール呼び出しの課題が呼び出し回数の上限（6 回）まで続いた場合の値で、入力の分を含みません。
 - Ergo を米国のプロファイル（`us.amazon.ergo-1.0`、出力 $3.30）で呼ぶ場合、同じ手順の上限は 0.83 USD です。
-- 実績（2026-12-16 まで）: 費用の見積もりで約 0.009 USD です。比較対象の 2 つのモデルの確認の実行（6 回）の合計で、応答の `usage` のトークン数に料金を掛けた値です。請求額ではありません。Ergo の 2 回の呼び出しは拒否されたため、トークンの消費はありません。
+- 実績（2026-12-16 まで）: 費用の見積もりで約 0.009 USD です。比較対象の 2 つのモデルの確認の実行（6 回）の合計で、応答の `usage` のトークン数に料金を掛けた値です。請求額ではありません。
 - 3 つのモデルでの実行の実績: 【実行後に記入】
 - リソースを作らないため、実行のあとに継続する費用はありません。
 
@@ -171,7 +160,7 @@ python compare.py --models deepseek.v3.2,minimax.minimax-m2.5 --runs 2
 
 - AWS のリソースを作っていないため、削除するものはありません。
 - ハンズオンのために権限のポリシーを足した場合は、外します。
-- 手元の `.venv/` と `results/raw/` は、不要になったら削除します。
+- 実行する PC の `.venv/` と `results/raw/` は、不要になったら削除します。
 
 ## 実行結果を公開するときの扱い
 

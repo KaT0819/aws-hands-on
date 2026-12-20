@@ -6,7 +6,7 @@ from typing import Optional
 from bedrock_agentcore.memory.integrations.strands.config import AgentCoreMemoryConfig, RetrievalConfig
 from bedrock_agentcore.memory.integrations.strands.session_manager import AgentCoreMemorySessionManager
 
-# Memory の ID。デプロイ先では Runtime の環境変数に設定される。手元の実行では設定されない。
+# Memory の ID。デプロイ先では Runtime の環境変数に設定される。実行する PC での実行（`agentcore dev`）では設定されない。
 MEMORY_ID = os.getenv("MEMORY_AGENTMEMORY_ID")
 # Memory を呼ぶリージョン。
 REGION = os.getenv("AWS_REGION")
@@ -15,7 +15,7 @@ REGION = os.getenv("AWS_REGION")
 def get_memory_session_manager(
         session_id: str, actor_id: str,
 ) -> Optional[AgentCoreMemorySessionManager]:
-    # Memory の ID がない場合（手元の実行）は、Memory を使わない。
+    # Memory の ID がない場合（実行する PC での実行）は、Memory を使わない。
     if not MEMORY_ID:
         return None
 

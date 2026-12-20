@@ -1,0 +1,101 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1620 960" width="1620" height="960" role="img" aria-labelledby="t d" font-family="'Hiragino Sans','Hiragino Kaku Gothic ProN','Noto Sans JP','Noto Sans CJK JP','Yu Gothic','Meiryo',sans-serif">
+<title id="t">Strands Box を AgentCore Runtime で動かす構成</title>
+<desc id="d">実行する PC の AgentCore CLI から us-west-2 にデプロイする。エージェントは Box のサンドボックスの中で動き、外向きの通信は Box のゲートウェイを通る。Amazon Bedrock と api.github.com への通信は許可され、許可していない接続先への通信は拒否される。</desc>
+<defs>
+<marker id="ag" markerWidth="10" markerHeight="10" refX="9" refY="5" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#1a7f37"/></marker>
+<marker id="an" markerWidth="10" markerHeight="10" refX="9" refY="5" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#57606a"/></marker>
+</defs>
+<rect x="0" y="0" width="1620" height="960" fill="#ffffff"/>
+<text x="40" y="52" font-size="24" font-weight="bold" fill="#1f2328" text-anchor="start">Strands Box を AgentCore Runtime で動かす構成（ハンズオン 002）</text>
+<rect x="40" y="90" width="360" height="790" rx="10" fill="#f6f8fa" stroke="#57606a" stroke-width="2"/>
+<text x="60" y="125" font-size="20" font-weight="bold" fill="#1f2328" text-anchor="start">実行する PC</text>
+<rect x="65" y="150" width="310" height="110" rx="10" fill="#ffffff" stroke="#57606a" stroke-width="2"/>
+<text x="85" y="190" font-size="18" font-weight="bold" fill="#1f2328" text-anchor="start">AgentCore CLI</text>
+<text x="85" y="220" font-size="14" font-weight="normal" fill="#1f2328" text-anchor="start">create・dev・build・deploy・invoke</text>
+<text x="85" y="243" font-size="14" font-weight="normal" fill="#1f2328" text-anchor="start">logs（ログの検索）</text>
+<rect x="65" y="390" width="310" height="230" rx="10" fill="#ffffff" stroke="#57606a" stroke-width="2"/>
+<text x="85" y="425" font-size="17" font-weight="bold" fill="#1f2328" text-anchor="start">ローカル実行（agentcore dev）</text>
+<text x="85" y="450" font-size="14" font-weight="normal" fill="#1f2328" text-anchor="start">Docker のコンテナ</text>
+<rect x="85" y="470" width="270" height="125" rx="10" fill="#ddf4ff" stroke="#0969da" stroke-width="2" stroke-dasharray="6 4"/>
+<text x="100" y="500" font-size="15" font-weight="bold" fill="#1f2328" text-anchor="start">Box のサンドボックス</text>
+<text x="100" y="527" font-size="14" font-weight="normal" fill="#1f2328" text-anchor="start">エージェント</text>
+<text x="100" y="552" font-size="13" font-weight="normal" fill="#1f2328" text-anchor="start">デプロイ先と同じプロファイルで、</text>
+<text x="100" y="574" font-size="13" font-weight="normal" fill="#1f2328" text-anchor="start">通信の許可・拒否を判定する</text>
+<rect x="65" y="680" width="310" height="150" rx="10" fill="#ffffff" stroke="#57606a" stroke-width="2"/>
+<text x="85" y="715" font-size="17" font-weight="bold" fill="#1f2328" text-anchor="start">Box のプロファイル</text>
+<text x="85" y="740" font-size="13" font-weight="normal" fill="#1f2328" text-anchor="start">（profile.toml。許可する接続先を書く）</text>
+<text x="85" y="775" font-size="14" font-weight="normal" fill="#0550ae" text-anchor="start">[egress.github]</text>
+<text x="85" y="800" font-size="14" font-weight="normal" fill="#0550ae" text-anchor="start">destinations = [&quot;api.github.com&quot;]</text>
+<rect x="460" y="90" width="800" height="790" rx="10" fill="#fff8f0" stroke="#d4730b" stroke-width="2"/>
+<text x="480" y="125" font-size="20" font-weight="bold" fill="#1f2328" text-anchor="start">AWS（us-west-2 オレゴン）</text>
+<rect x="490" y="150" width="200" height="80" rx="10" fill="#ffffff" stroke="#57606a" stroke-width="2"/>
+<text x="590" y="185" font-size="16" font-weight="bold" fill="#1f2328" text-anchor="middle">AWS CodeBuild</text>
+<text x="590" y="210" font-size="14" font-weight="normal" fill="#1f2328" text-anchor="middle">イメージのビルド</text>
+<rect x="740" y="150" width="200" height="80" rx="10" fill="#ffffff" stroke="#57606a" stroke-width="2"/>
+<text x="840" y="185" font-size="16" font-weight="bold" fill="#1f2328" text-anchor="middle">Amazon ECR</text>
+<text x="840" y="210" font-size="14" font-weight="normal" fill="#1f2328" text-anchor="middle">コンテナイメージ</text>
+<rect x="1030" y="150" width="200" height="80" rx="10" fill="#ffffff" stroke="#57606a" stroke-width="2"/>
+<text x="1130" y="185" font-size="16" font-weight="bold" fill="#1f2328" text-anchor="middle">Amazon Bedrock</text>
+<text x="1130" y="210" font-size="14" font-weight="normal" fill="#1f2328" text-anchor="middle">モデル: deepseek.v3.2</text>
+<rect x="490" y="300" width="450" height="300" rx="10" fill="#ffffff" stroke="#57606a" stroke-width="2"/>
+<text x="510" y="335" font-size="18" font-weight="bold" fill="#1f2328" text-anchor="start">AgentCore Runtime</text>
+<rect x="515" y="355" width="400" height="220" rx="10" fill="#ddf4ff" stroke="#0969da" stroke-width="2" stroke-dasharray="6 4"/>
+<text x="535" y="388" font-size="16" font-weight="bold" fill="#1f2328" text-anchor="start">Box のサンドボックス</text>
+<text x="535" y="410" font-size="13" font-weight="normal" fill="#1f2328" text-anchor="start">（外向きの通信は、既定ですべて拒否）</text>
+<rect x="540" y="430" width="350" height="120" rx="10" fill="#ffffff" stroke="#0969da" stroke-width="2"/>
+<text x="715" y="470" font-size="16" font-weight="bold" fill="#1f2328" text-anchor="middle">エージェント（Strands Agents）</text>
+<text x="715" y="498" font-size="14" font-weight="normal" fill="#1f2328" text-anchor="middle">fetch_site ツールが</text>
+<text x="715" y="520" font-size="14" font-weight="normal" fill="#1f2328" text-anchor="middle">外部の接続先を呼ぶ</text>
+<rect x="1030" y="330" width="200" height="240" rx="10" fill="#ffffff" stroke="#57606a" stroke-width="2"/>
+<text x="1130" y="365" font-size="16" font-weight="bold" fill="#1f2328" text-anchor="middle">Box のゲートウェイ</text>
+<text x="1130" y="388" font-size="13" font-weight="normal" fill="#1f2328" text-anchor="middle">（AgentCore Gateway）</text>
+<rect x="1050" y="410" width="160" height="55" rx="6" fill="#f6f8fa" stroke="#57606a" stroke-width="1.5"/>
+<text x="1130" y="432" font-size="12" font-weight="normal" fill="#1f2328" text-anchor="middle">ターゲット</text>
+<text x="1130" y="452" font-size="14" font-weight="bold" fill="#1f2328" text-anchor="middle">bedrock</text>
+<rect x="1050" y="485" width="160" height="55" rx="6" fill="#f6f8fa" stroke="#57606a" stroke-width="1.5"/>
+<text x="1130" y="507" font-size="12" font-weight="normal" fill="#1f2328" text-anchor="middle">ターゲット</text>
+<text x="1130" y="527" font-size="14" font-weight="bold" fill="#1f2328" text-anchor="middle">egress-github</text>
+<rect x="490" y="720" width="450" height="110" rx="10" fill="#ffffff" stroke="#57606a" stroke-width="2"/>
+<text x="715" y="760" font-size="16" font-weight="bold" fill="#1f2328" text-anchor="middle">Amazon CloudWatch Logs</text>
+<text x="715" y="787" font-size="14" font-weight="normal" fill="#1f2328" text-anchor="middle">Runtime のロググループ</text>
+<text x="715" y="809" font-size="14" font-weight="normal" fill="#1f2328" text-anchor="middle">（Box の許可・拒否のログ）</text>
+<rect x="1030" y="720" width="200" height="110" rx="10" fill="#ffffff" stroke="#57606a" stroke-width="2"/>
+<text x="1130" y="765" font-size="16" font-weight="bold" fill="#1f2328" text-anchor="middle">AgentCore Memory</text>
+<text x="1130" y="792" font-size="14" font-weight="normal" fill="#1f2328" text-anchor="middle">会話の履歴</text>
+<rect x="1320" y="90" width="260" height="790" rx="10" fill="#f6f8fa" stroke="#57606a" stroke-width="2"/>
+<text x="1340" y="125" font-size="20" font-weight="bold" fill="#1f2328" text-anchor="start">インターネット</text>
+<rect x="1340" y="440" width="220" height="90" rx="10" fill="#dafbe1" stroke="#1a7f37" stroke-width="2"/>
+<text x="1450" y="478" font-size="16" font-weight="bold" fill="#1f2328" text-anchor="middle">api.github.com</text>
+<text x="1450" y="505" font-size="14" font-weight="normal" fill="#1a7f37" text-anchor="middle">許可した接続先</text>
+<rect x="1340" y="600" width="220" height="90" rx="10" fill="#ffebe9" stroke="#cf222e" stroke-width="2"/>
+<text x="1450" y="638" font-size="16" font-weight="bold" fill="#1f2328" text-anchor="middle">example.com など</text>
+<text x="1450" y="665" font-size="14" font-weight="normal" fill="#cf222e" text-anchor="middle">許可していない接続先</text>
+<polyline points="375,190 488,190" fill="none" stroke="#57606a" stroke-width="2.5" marker-end="url(#an)"/>
+<text x="430" y="180" font-size="14" font-weight="normal" fill="#57606a" text-anchor="middle">deploy</text>
+<polyline points="690,190 738,190" fill="none" stroke="#57606a" stroke-width="2.5" marker-end="url(#an)"/>
+<polyline points="840,230 840,298" fill="none" stroke="#57606a" stroke-width="2.5" marker-end="url(#an)"/>
+<text x="852" y="270" font-size="14" font-weight="normal" fill="#57606a" text-anchor="start">イメージ</text>
+<polyline points="375,240 430,240 430,330 488,330" fill="none" stroke="#57606a" stroke-width="2.5" marker-end="url(#an)"/>
+<text x="430" y="352" font-size="14" font-weight="normal" fill="#57606a" text-anchor="middle">invoke</text>
+<polyline points="890,470 1028,470" fill="none" stroke="#1a7f37" stroke-width="2.5" marker-end="url(#ag)"/>
+<text x="990" y="460" font-size="12" font-weight="normal" fill="#1a7f37" text-anchor="middle">外向きの通信</text>
+<polyline points="1130,330 1130,232" fill="none" stroke="#1a7f37" stroke-width="2.5" marker-end="url(#ag)"/>
+<text x="1142" y="278" font-size="14" font-weight="bold" fill="#1a7f37" text-anchor="start">許可</text>
+<text x="1142" y="298" font-size="13" font-weight="normal" fill="#1a7f37" text-anchor="start">（モデル呼び出し）</text>
+<polyline points="1210,512 1290,512 1290,485 1338,485" fill="none" stroke="#1a7f37" stroke-width="2.5" marker-end="url(#ag)"/>
+<text x="1290" y="540" font-size="14" font-weight="bold" fill="#1a7f37" text-anchor="middle">許可</text>
+<polyline points="890,525 975,525 975,645 1338,645" fill="none" stroke="#cf222e" stroke-width="2.5" stroke-dasharray="8 6"/>
+<circle cx="915" cy="525" r="13" fill="#ffffff" stroke="#cf222e" stroke-width="2.5"/><path d="M909,519 L921,531 M921,519 L909,531" stroke="#cf222e" stroke-width="3"/>
+<text x="1115" y="632" font-size="14" font-weight="bold" fill="#cf222e" text-anchor="middle">拒否（既定の拒否。403 Forbidden）</text>
+<polyline points="600,600 600,718" fill="none" stroke="#57606a" stroke-width="2.5" marker-end="url(#an)"/>
+<text x="612" y="668" font-size="14" font-weight="normal" fill="#57606a" text-anchor="start">許可・拒否のログ</text>
+<polyline points="860,600 860,690 1130,690 1130,718" fill="none" stroke="#1a7f37" stroke-width="2.5" marker-end="url(#ag)"/>
+<text x="995" y="680" font-size="14" font-weight="normal" fill="#1a7f37" text-anchor="middle">許可（会話の保存）</text>
+<polyline points="60,925 120,925" fill="none" stroke="#1a7f37" stroke-width="2.5" marker-end="url(#ag)"/>
+<text x="132" y="930" font-size="14" font-weight="normal" fill="#1f2328" text-anchor="start">許可された通信</text>
+<polyline points="290,925 350,925" fill="none" stroke="#cf222e" stroke-width="2.5" stroke-dasharray="8 6"/>
+<circle cx="320" cy="925" r="13" fill="#ffffff" stroke="#cf222e" stroke-width="2.5"/><path d="M314,919 L326,931 M326,919 L314,931" stroke="#cf222e" stroke-width="3"/>
+<text x="362" y="930" font-size="14" font-weight="normal" fill="#1f2328" text-anchor="start">拒否された通信</text>
+<polyline points="520,925 580,925" fill="none" stroke="#57606a" stroke-width="2.5" marker-end="url(#an)"/>
+<text x="592" y="930" font-size="14" font-weight="normal" fill="#1f2328" text-anchor="start">デプロイ、呼び出し、ログの流れ</text>
+</svg>

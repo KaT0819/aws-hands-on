@@ -1,0 +1,47 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1260 560" width="1260" height="560" role="img" aria-labelledby="t d" font-family="'Hiragino Sans','Hiragino Kaku Gothic ProN','Noto Sans JP','Noto Sans CJK JP','Yu Gothic','Meiryo',sans-serif">
+<title id="t">Amazon Bedrock の Converse API でモデルを比べる構成</title>
+<desc id="d">実行する PC の compare.py が、us-west-2 の Amazon Bedrock の Converse API で 3 つのモデルを呼び、応答時間、トークン数、費用の見積もりを report.md に書き出す。</desc>
+<defs>
+<marker id="ag" markerWidth="10" markerHeight="10" refX="9" refY="5" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#1a7f37"/></marker>
+<marker id="an" markerWidth="10" markerHeight="10" refX="9" refY="5" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#57606a"/></marker>
+</defs>
+<rect x="0" y="0" width="1260" height="560" fill="#ffffff"/>
+<text x="40" y="52" font-size="24" font-weight="bold" fill="#1f2328" text-anchor="start">Converse API でモデルを比べる構成（ハンズオン 001）</text>
+<rect x="40" y="90" width="430" height="400" rx="10" fill="#f6f8fa" stroke="#57606a" stroke-width="2"/>
+<text x="60" y="125" font-size="20" font-weight="bold" fill="#1f2328" text-anchor="start">実行する PC</text>
+<rect x="65" y="150" width="380" height="110" rx="10" fill="#ffffff" stroke="#57606a" stroke-width="2"/>
+<text x="85" y="188" font-size="17" font-weight="bold" fill="#1f2328" text-anchor="start">compare.py / invoke_minimal.py</text>
+<text x="85" y="215" font-size="14" font-weight="normal" fill="#1f2328" text-anchor="start">boto3 で Converse API を呼ぶ</text>
+<text x="85" y="238" font-size="14" font-weight="normal" fill="#1f2328" text-anchor="start">ツール呼び出しは PC の中の固定の値を返す</text>
+<rect x="65" y="290" width="180" height="80" rx="10" fill="#ffffff" stroke="#57606a" stroke-width="2"/>
+<text x="155" y="325" font-size="16" font-weight="bold" fill="#1f2328" text-anchor="middle">pricing.json</text>
+<text x="155" y="350" font-size="14" font-weight="normal" fill="#1f2328" text-anchor="middle">料金（単価）</text>
+<rect x="265" y="290" width="180" height="80" rx="10" fill="#ffffff" stroke="#57606a" stroke-width="2"/>
+<text x="355" y="325" font-size="16" font-weight="bold" fill="#1f2328" text-anchor="middle">results/report.md</text>
+<text x="355" y="350" font-size="14" font-weight="normal" fill="#1f2328" text-anchor="middle">集計の表</text>
+<text x="65" y="410" font-size="14" font-weight="normal" fill="#1f2328" text-anchor="start">測る値: 応答時間、入出力トークン数、</text>
+<text x="65" y="433" font-size="14" font-weight="normal" fill="#1f2328" text-anchor="start">費用の見積もり、出力</text>
+<polyline points="155,290 155,262" fill="none" stroke="#57606a" stroke-width="2.5" marker-end="url(#an)"/>
+<polyline points="355,260 355,288" fill="none" stroke="#57606a" stroke-width="2.5" marker-end="url(#an)"/>
+<rect x="660" y="90" width="560" height="400" rx="10" fill="#fff8f0" stroke="#d4730b" stroke-width="2"/>
+<text x="680" y="125" font-size="20" font-weight="bold" fill="#1f2328" text-anchor="start">AWS（us-west-2 オレゴン）</text>
+<rect x="685" y="150" width="510" height="315" rx="10" fill="#ffffff" stroke="#57606a" stroke-width="2"/>
+<text x="705" y="185" font-size="18" font-weight="bold" fill="#1f2328" text-anchor="start">Amazon Bedrock（Converse API）</text>
+<rect x="710" y="210" width="460" height="70" rx="6" fill="#f6f8fa" stroke="#57606a" stroke-width="1.5"/>
+<text x="730" y="240" font-size="16" font-weight="bold" fill="#1f2328" text-anchor="start">Amazon Ergo-1.0</text>
+<text x="730" y="264" font-size="14" font-weight="normal" fill="#0550ae" text-anchor="start">global.amazon.ergo-1.0</text>
+<text x="1150" y="252" font-size="13" font-weight="normal" fill="#1f2328" text-anchor="end">グローバルのプロファイル</text>
+<rect x="710" y="292" width="460" height="70" rx="6" fill="#f6f8fa" stroke="#57606a" stroke-width="1.5"/>
+<text x="730" y="322" font-size="16" font-weight="bold" fill="#1f2328" text-anchor="start">DeepSeek V3.2</text>
+<text x="730" y="346" font-size="14" font-weight="normal" fill="#0550ae" text-anchor="start">deepseek.v3.2</text>
+<text x="1150" y="334" font-size="13" font-weight="normal" fill="#1f2328" text-anchor="end">リージョン内推論</text>
+<rect x="710" y="374" width="460" height="70" rx="6" fill="#f6f8fa" stroke="#57606a" stroke-width="1.5"/>
+<text x="730" y="404" font-size="16" font-weight="bold" fill="#1f2328" text-anchor="start">MiniMax M2.5</text>
+<text x="730" y="428" font-size="14" font-weight="normal" fill="#0550ae" text-anchor="start">minimax.minimax-m2.5</text>
+<text x="1150" y="416" font-size="13" font-weight="normal" fill="#1f2328" text-anchor="end">リージョン内推論</text>
+<polyline points="445,190 683,190" fill="none" stroke="#57606a" stroke-width="2.5" marker-end="url(#an)"/>
+<text x="565" y="178" font-size="14" font-weight="normal" fill="#57606a" text-anchor="middle">Converse（HTTPS）</text>
+<polyline points="683,235 447,235" fill="none" stroke="#57606a" stroke-width="2.5" marker-end="url(#an)"/>
+<text x="565" y="258" font-size="14" font-weight="normal" fill="#57606a" text-anchor="middle">応答と usage</text>
+<text x="40" y="530" font-size="14" font-weight="normal" fill="#1f2328" text-anchor="start">AWS のリソースは作らない。必要な権限は bedrock:InvokeModel。</text>
+</svg>

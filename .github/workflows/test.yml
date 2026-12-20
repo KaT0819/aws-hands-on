@@ -15,7 +15,7 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
-          python-version: "3.12"
+          python-version: "3.15"
       # requirements-dev.txt を持つハンズオンごとに、依存を入れて pytest を実行する。AWS は呼ばない。
       - name: Run pytest in each hands-on
         run: |

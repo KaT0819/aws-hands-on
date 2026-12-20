@@ -78,7 +78,7 @@ def _get_agent(session_id: str, actor_id: str) -> Agent:
     return Agent(
         # 使うモデル。
         model=load_model(),
-        # AgentCore Memory に会話を保存する管理。手元の実行では None になる。
+        # AgentCore Memory に会話を保存する管理。実行する PC での実行では None になる。
         session_manager=get_memory_session_manager(session_id, actor_id),
         # 履歴を切り詰めない。
         conversation_manager=_make_conversation_manager(),

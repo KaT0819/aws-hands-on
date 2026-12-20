@@ -31,7 +31,7 @@ class RunRecord:
     task_id: str
     # Converse の呼び出しがエラーにならずに終わったか。
     ok: bool
-    # 手元で測った所要時間（秒）。ネットワークの往復を含む。
+    # 呼び出し元で測った所要時間（秒）。ネットワークの往復を含む。
     elapsed_seconds: float
     # この実行で使ったトークン数の合計。
     usage: Usage

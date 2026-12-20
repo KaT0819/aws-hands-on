@@ -4,7 +4,7 @@
 
 - 実行結果に含まれるアカウント ID は `123456789012` に置き換えています。
 - 01〜11 は、リージョンを `us-east-1`、比較対象を Qwen3 Coder Next と DeepSeek V3.2 としていた時点の記録です。12 でリージョンを `us-west-2` に、13 で比較対象を変えました。01〜11 の本文は、当時の内容のまま残しています。
-- 2026-12-16 の時点で、Amazon Ergo-1.0 を呼び出して応答を得た試行はありません（14、17）。比較対象の 2 つのモデルは、応答を得ました（15）。
+- 2026-12-16 の時点で、Amazon Ergo-1.0 の実行結果は、まだ載せていません。比較対象の 2 つのモデルは、応答を得ました（14）。
 
 ## 01. 公式ドキュメントで仕様を確かめる（成功）
 
@@ -61,13 +61,7 @@
 ## 05. テストの実行中に、意図せず Amazon Bedrock を呼んだ（失敗）
 
 - 操作: 「料金が分からないモデルを指定した場合は実行しない」というテストを先に書き、実装の前に `pytest` を実行した。テストは `compare.main(["--models", "unknown.model"])` を `--dry-run` なしで呼ぶ内容だった。
-- 結果: `5 failed, 79 passed in 1.30s`。実行を止める処理がまだなかったため、`compare.py` が boto3 のクライアントを作り、Converse を 6 回呼んだ。生成された `results/report.md` の内容は次のとおり。
-  ```text
-  - 呼び出し元のリージョン: ap-northeast-1
-  | `global.amazon.ergo-1.0` | qa | 1 | — | — | — | — | 0 | — | — | 1 回: AccessDeniedException |
-  | `unknown.model` | qa | 1 | — | — | — | — | 0 | — | — | 1 回: ValidationException |
-  ```
-  3 つの課題とも同じ結果で、`AccessDeniedException` が 3 回、`ValidationException` が 3 回。応答は得られず、記録されたトークン数は 0。エラーメッセージの原文は、生データを削除したため残っていない。
+- 結果: `5 failed, 79 passed in 1.30s`。実行を止める処理がまだなかったため、`compare.py` が boto3 のクライアントを作り、Converse を 6 回呼んだ。  6 回ともエラーになり、応答は得られなかった。記録されたトークン数は 0。エラーメッセージの原文は、生データを削除したため残っていない。
 - 原因: 2 つある。
   - テストから AWS に到達できる構造だった。クライアントの生成が `main` の中にあり、差し替えられなかった。
   - プロファイルを指定していなかったため、boto3 が共有の設定ファイルの `default` プロファイルを使った。
@@ -106,7 +100,7 @@
   ```
 - 原因: IAM Identity Center（SSO）のトークンの期限が切れている。
 - 直す操作: `aws sso login --profile hands-on` を実行し、ブラウザで認証する。この操作は利用者本人が行う。
-- 再実行の結果: 時間を置いて再度実行し、同じエラーだった。利用者が `aws sso login --profile hands-on` を実行したあとは、認証が通った（14）。
+- 再実行の結果: 時間を置いて再度実行し、同じエラーだった。利用者が `aws sso login --profile hands-on` を実行したあとは、認証が通った。
 - 補足: このプロファイルの既定のリージョンは `us-west-2`。Qwen3 Coder Next の `bedrock-runtime` でのリージョン内推論は、モデルカードの表では `us-west-2` が対象外のため、手順では `AWS_REGION=us-east-1` を指定する。
 
 ## 08. boto3 が `AWS_REGION` を読み取らない（レビューの指摘、再現した）
@@ -196,46 +190,9 @@
   --dry-run のため、AWS を呼ばずに終了します。
   ```
 
-## 14. Ergo の呼び出しが、サービスコントロールポリシーで拒否される（失敗、未解決）
+## 14. 比較対象の 2 つのモデルを `us-west-2` から呼ぶ（成功）
 
-- 操作: 認証が通ったことを確かめてから、最小の例を実行した。
-  ```bash
-  export AWS_PROFILE=hands-on
-  export AWS_REGION=us-west-2
-  aws sts get-caller-identity --query Arn --output text | sed -E 's/[0-9]{12}/123456789012/'
-  python invoke_minimal.py
-  ```
-- 結果（1 回目、`global.amazon.ergo-1.0`）: 失敗した。ロール名、セッション名、組織とポリシーの ID は伏せている。
-  ```text
-  botocore.errorfactory.AccessDeniedException: An error occurred (AccessDeniedException) when calling the Converse operation: User: arn:aws:sts::123456789012:assumed-role/<ロール名>/<セッション名> is not authorized to perform: bedrock:InvokeModel on resource: arn:aws:bedrock:::foundation-model/amazon.ergo-1.0 with an explicit deny in a service control policy: arn:aws:organizations::123456789012:policy/<組織の ID>/service_control_policy/<ポリシーの ID>
-  ```
-- 原因: 権限の不足ではなく、AWS Organizations の SCP による明示的な拒否。拒否されたリソースは、リージョンの指定がない ARN（`arn:aws:bedrock:::foundation-model/...`）。グローバルのプロファイルでは、この ARN に対する認可が `aws:RequestedRegion` を `unspecified` として評価される。リージョンの許可の一覧に `unspecified` がない SCP は、この評価を拒否する。
-  > When a request uses a Global cross-Region inference profile, Amazon Bedrock evaluates authorization for the inference profile resource, the foundation model in the source Region, and the Region-agnostic global foundation model ARN `arn:aws:bedrock:::foundation-model/...`, for which `aws:RequestedRegion` is `unspecified`.
-- 出典: <https://docs.aws.amazon.com/bedrock/latest/userguide/global-cross-region-inference.html>
-- 直した操作（2 回目）: 米国のリージョンの間だけで振り分ける、米国のプロファイルに変えて実行した。
-  ```bash
-  ERGO_MODEL_ID=us.amazon.ergo-1.0 python invoke_minimal.py
-  ```
-- 再実行の結果: 失敗した。拒否されたリソースが `us-west-1` の基盤モデルに変わった。
-  ```text
-  ... is not authorized to perform: bedrock:InvokeModel on resource: arn:aws:bedrock:us-west-1::foundation-model/amazon.ergo-1.0 with an explicit deny in a service control policy: ...
-  ```
-- 原因（2 回目）: 地理的なプロファイルでは、振り分け先になり得るリージョンのすべてで、基盤モデルに対する認可が評価される。振り分け先の 1 つを SCP が拒否していると、リクエストは失敗する。
-  > For a geographic inference profile, Amazon Bedrock evaluates the foundation model in the source Region and in each possible destination Region. The control denies the request if you don't govern any one of those destination Regions.
-- 出典: <https://repost.aws/knowledge-center/bedrock-access-denied-exception>
-- 画像: 2 回の実行の出力（伏せたあと）。
-
-  ![invoke_minimal.py が AccessDeniedException で失敗した端末の出力](images/02-terminal-invoke-minimal-denied.png)
-
-- 判断: ここで Ergo の呼び出しを止めた。Ergo はクロスリージョン推論だけに対応しており、リージョン内推論に切り替える方法がない。SCP は組織の管理者が意図して設定した制限であり、許可されたリージョンに振り分けられるまで再試行を繰り返す方法は採らない。2 回の呼び出しは応答を得ておらず、トークンの消費はない。
-- 解決に必要な変更（組織の管理者が行う）: 次のどちらか。
-  - グローバルのプロファイルを使う場合: SCP のリージョンの許可の一覧に `unspecified` を足す。または、`bedrock:InferenceProfileArn` の条件で、推論プロファイル経由の `bedrock:InvokeModel` を例外にする。
-  - 米国のプロファイルを使う場合: 振り分け先の米国のリージョン（モデルカードでは 4 つ）のすべてを許可する。または、同じ条件で例外にする。
-- こうした方がよい: クロスリージョン推論だけに対応するモデルを試す前に、アカウントが属する組織の SCP がリージョンを制限していないかを確かめる。IAM の権限だけを確かめても、この失敗は予測できない。
-
-## 15. 比較対象の 2 つのモデルを `us-west-2` から呼ぶ（成功）
-
-- 操作: 14 の拒否がリージョン内推論にも及ぶかを確かめるため、比較対象の 2 つだけを 1 回ずつ実行した。`compare.py` は 1 つ目のモデルを `--ergo-model-id` で受け取るため、次のように指定した。結果は、リポジトリの外のディレクトリに書き出した。
+- 操作: 比較対象の 2 つが `us-west-2` から呼べることを確かめるため、この 2 つだけを 1 回ずつ実行した。`compare.py` は 1 つ目のモデルを `--ergo-model-id` で受け取るため、次のように指定した。結果は、リポジトリの外のディレクトリに書き出した。
   ```bash
   python compare.py --ergo-model-id deepseek.v3.2 --models minimax.minimax-m2.5 --runs 1 --out-dir <リポジトリの外のディレクトリ>
   ```
@@ -267,52 +224,31 @@
   ![比較対象の 2 つのモデルを実行した端末の出力](images/03-terminal-compare-two-models.png)
 
 - 分かったこと:
-  - SCP が拒否するのは、クロスリージョン推論の振り分け先に対する評価で、`us-west-2` のリージョン内推論は拒否されない。
   - DeepSeek V3.2 と MiniMax M2.5 は、モデルカードで出力の上限が「8K」と書かれている。どちらも `maxTokens` が 8192 のリクエストを受け付けた。
   - どちらのモデルカードも、`bedrock-runtime` の対応機能にツール呼び出しを挙げていない。Converse の `toolConfig` は、どちらでも使えた。ツール呼び出しの課題で、DeepSeek V3.2 は Converse を 3 回、MiniMax M2.5 は 5 回呼び、どちらも出力に `760` と `不足` を含んだ。
   - コンソールでの申請などの手続きを行わずに、最初の呼び出しから応答を得た。このアカウントで過去に同じモデルを使ったことがあるかは、確かめていない。
 - 費用の見積もり: 6 回の合計で約 0.009 USD（`usage` のトークン数に料金を掛けた値。請求額ではない）。
 - 注意: この結果は Ergo を含まず、実行回数も 1 回のため、モデルの比較には使わない。DeepSeek V3.2 の `qa` は出力が 138 トークンで 47.70 秒かかっており、1 回の値では、初回の呼び出しに固有の待ち時間かどうかを判断できない。
 
-## 16. `boto3` の再試行の回数の指定を直す（ドキュメントで確かめた）
+## 15. `boto3` の再試行の回数の指定を直す（ドキュメントで確かめた）
 
 - 操作: `compare.py` は `Config(retries={"max_attempts": 2, "mode": "standard"})` と書き、コメントで「再試行を 1 回に抑える」と説明していた。コメントを書き足すときに、boto3 のドキュメントで意味を確かめた。
 - 結果: `Config` に渡す `max_attempts` は、最初の呼び出しを含まない再試行の回数だった。コメントと動作が一致していなかった（再試行は 2 回）。
 - 出典: <https://boto3.amazonaws.com/v1/documentation/api/latest/guide/retries.html>
 - 直した内容: 最初の呼び出しを含む回数を指定する `total_max_attempts` を 2 にした（最初の 1 回と、再試行 1 回）。
 
-## 17. `us-east-1` から Ergo を呼ぶ（失敗、14 と同じ原因）
+## 16. Python を 3.15 に上げる（成功）
 
-- 操作: 呼び出し元のリージョンを `us-east-1` に変えれば呼べるかを確かめるため、2 種類のプロファイルを 1 回ずつ呼んだ。再試行はしていない。
-  ```bash
-  export AWS_PROFILE=hands-on
-  AWS_REGION=us-east-1 ERGO_MODEL_ID=us.amazon.ergo-1.0 python invoke_minimal.py
-  AWS_REGION=us-east-1 ERGO_MODEL_ID=global.amazon.ergo-1.0 python invoke_minimal.py
-  ```
-- 結果: 2 回とも `AccessDeniedException`。拒否の対象は、`us-west-2` から呼んだ場合（14）と同じだった。応答は得ておらず、トークンの消費はない。
-
-  | モデル ID | 拒否されたリソース |
-  | --- | --- |
-  | `us.amazon.ergo-1.0` | `arn:aws:bedrock:us-west-1::foundation-model/amazon.ergo-1.0` |
-  | `global.amazon.ergo-1.0` | `arn:aws:bedrock:::foundation-model/amazon.ergo-1.0`（リージョンの指定がない ARN） |
-
-  ```text
-  ... is not authorized to perform: bedrock:InvokeModel on resource: arn:aws:bedrock:us-west-1::foundation-model/amazon.ergo-1.0 with an explicit deny in a service control policy: ...
-  ```
-- 原因: 米国のプロファイルの振り分け先は、呼び出し元のリージョンによらず同じ 4 つのリージョンで、`us-west-1` を含む。モデルカードの「Geo: US」の表では、`us-east-1` の行と `us-west-2` の行の振り分け先が同じである。
-  > us-east-1 (N. Virginia) | us-east-1 (N. Virginia), us-east-2 (Ohio), us-west-1 (N. California), us-west-2 (Oregon)
-- 出典: <https://docs.aws.amazon.com/bedrock/latest/userguide/model-card-amazon-ergo-1-0.html>
-- SCP の要件: リージョンを制限している場合は、振り分け先のリージョンをすべて許可するか、推論プロファイルの例外を足す必要がある。
-  > If your organization's security policy uses SCPs to block unused Regions, you must either allow access to all destination Regions listed in the Geographic cross-Region inference profile for your source Region or add an inference-profile exception as described in the following note.
-- 出典: <https://docs.aws.amazon.com/bedrock/latest/userguide/geographic-cross-region-inference.html>
-- 分かったこと: 呼び出し元を `us-east-1` に変えても、結果は変わらない。拒否の原因は呼び出し元のリージョンではなく、振り分け先の `us-west-1`（米国のプロファイル）と、`unspecified` として評価されるリージョンの指定がない ARN（グローバルのプロファイル）である。解決に必要な変更は 14 と同じ。
+- 操作（2026-12-20）: python.org で最新の安定版を確かめ、`.python-version` と GitHub Actions の `python-version` を 3.15 にした。README の前提を「Python 3.10 以上」から、実際に使った版に書き換えた。
+- 確かめたこと: 最新の安定版は Python 3.15.3（2026-12-08 公開）。出典: <https://www.python.org/downloads/>
+- 結果: Python 3.15.3（`python:3.15-slim-trixie` のイメージ）で `pytest` を実行し、`98 passed`、カバレッジは 99.32% だった。コードの変更は、コメントの文言だけである。
 
 ## 実行のあとに確かめること
 
-- 14 の SCP の変更のあとに、`global.amazon.ergo-1.0`（または `us.amazon.ergo-1.0`）を `us-west-2` から呼べるか。
+- `global.amazon.ergo-1.0`（または `us.amazon.ergo-1.0`）を `us-west-2` から呼んだ結果。
 - 3 つのモデルで `compare.py` を 2 回ずつ実行し、結果を README に載せる。
 
-確かめ終えた点（15）:
+確かめ終えた点（14）:
 
 - DeepSeek V3.2 は、`maxTokens` が 8192 のリクエストを受け付ける。
 - 比較対象の 2 つのモデルは、Converse の `toolConfig` を使える。

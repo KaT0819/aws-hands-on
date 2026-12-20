@@ -17,7 +17,7 @@
 - 結果: 手順に反映した点は次のとおり。
   - Strands Box はプレビューである。
     > Strands Box is in preview. Features and commands might change before general availability.
-  - 手元の機械は、Apple シリコンの Mac か Linux の ARM64 を使う。
+  - 実行する PC は、Apple シリコンの Mac か Linux の ARM64 を使う。
     > Use an Apple silicon Mac or a Linux ARM64 machine. The Box installer turns on usage telemetry by default. To opt out, run `box telemetry off`.
   - 最初のデプロイは、スタックの外で 2 つの操作を行う。Transaction Search は先に無効にできる。
     > The first deploy in an account and Region also does two things outside the stack. It bootstraps AWS CDK, if needed, and it turns on CloudWatch Transaction Search. To skip Transaction Search, run `agentcore config transactionSearch false`.
@@ -119,12 +119,12 @@
   ```
 - 公式の手順との違い: 公式の例は `--name MyBoxProject` で、`--skip-git` を付けない。名前は `BoxHandsOn` にした。
 - 分かったこと:
-  - 雛形の `agentcore/agentcore.json` は、Box のバージョンを `0.3.3` と指定している（手元に入れた `box` は 0.4.1）。
+  - 雛形の `agentcore/agentcore.json` は、Box のバージョンを `0.3.3` と指定している（実行する PC に入れた `box` は 0.4.1）。
   - 雛形の既定のモデルは `global.anthropic.claude-sonnet-5-5`（`app/agent/model/load.py` と `agentcore.json` の `modelId`）。
 
-## 07. モデルをリージョン内推論で呼べるものに差し替える（成功）
+## 07. モデルを DeepSeek V3.2 に差し替える（成功）
 
-- 理由: このアカウントは組織に属し、SCP がクロスリージョン推論の振り分け先を拒否する（001 のハンズオンの log.md の 14、17）。`global.` で始まる ID は呼べないため、`us-west-2` のリージョン内推論で呼べる `deepseek.v3.2` にした。既定のモデルでの呼び出しは試していない。
+- 理由: 検証の費用を抑え、モデルの呼び出しを `us-west-2` の中で完結させるため。既定の `global.anthropic.claude-sonnet-5-5` は、リクエストを複数のリージョンに振り分けるグローバルのプロファイルの ID である。`deepseek.v3.2` は `us-west-2` のリージョン内推論で呼べ、単価が低い（17 の表）。既定のモデルでの呼び出しは試していない。
 - 根拠: `agentcore create` が生成した `app/agent/README.md`。
   > On AgentCore Runtime the Box gateway may call only the Bedrock model in this runtime's `modelId` in `agentcore/agentcore.json`. To use another model, change `model/load.py` and `modelId` together, then deploy again; otherwise Bedrock denies the call.
 - 直した内容: 次の 2 か所を同じ値にした。
@@ -133,7 +133,7 @@
 - Gateway の `bedrock` のターゲットへの影響: 上の README のとおり、Runtime では Gateway が呼べるモデルが `modelId` の 1 つに限られる。デプロイ後の実際の動作は 12 に書く。
 - 残り: AWS の開発者ガイドの中では、Box のプロジェクトで `modelId` を変える手順の記述を見つけられなかった。根拠は、CLI が生成した README だけである。
 
-## 08. `fetch_site` を足し、手元で実行する（成功。拒否を確認）
+## 08. `fetch_site` を足し、実行する PC で実行する（成功。拒否を確認）
 
 - 操作: 公式の手順のとおり、`app/agent/main.py` の `tools.append(add_numbers)` のあとに `fetch_site` を足した。1 つ目の端末で次を実行した。
   ```bash
@@ -170,7 +170,7 @@
   ```
 - 原因: プロファイルに `api.github.com` を許可する規則がないため、Box が接続を拒否した。公式の手順の記述と一致する。
   > The agent reports that the fetch failed with `Tunnel connection failed: 403 Forbidden`. Box denied the request because no rule in the profile allows `api.github.com`.
-- 追加の確認（公式の手順にない操作）: 手元のコンテナの中で、Box の判定の記録を読んだ。
+- 追加の確認（公式の手順にない操作）: 実行する PC のコンテナの中で、Box の判定の記録を読んだ。
   ```bash
   # agentcore dev が起動したコンテナの ID を調べる。
   CONTAINER_ID=$(docker ps --format '{{.ID}} {{.Image}}' | grep agentcore-dev | cut -d' ' -f1)
@@ -190,7 +190,7 @@
   ```
 - 補足: 応答の本文に `<｜DSML｜function_calls` という文字列が含まれる。DeepSeek V3.2 がツールの呼び出しの前に出力した文字列で、ツールの呼び出し自体は行われている。原因は調べていない。
 
-## 09. プロファイルに `api.github.com` を足し、手元で再実行する（成功）
+## 09. プロファイルに `api.github.com` を足し、実行する PC で再実行する（成功）
 
 - 操作: `agentcore dev` を Ctrl+C で止め、`.box/agent/local/profile.toml` の末尾に次を足した。
   ```toml
@@ -268,7 +268,6 @@
 - 分かったこと:
   - CDK のブートストラップが行われ、`CDKToolkit` のスタックが 2026-12-20T08:40:49Z に新しく作られた（05 の時点ではなかった）。
   - `agentcore deploy` は、`agentcore/aws-targets.json` にアカウント ID を書き込む。public のリポジトリには、書き込まれる前の内容（`[]`）をコミットしている。
-  - 組織の制限（SCP）による拒否は起きなかった。
 - 操作:
   ```bash
   agentcore status
@@ -358,7 +357,7 @@
   - モデルの説明の最後の 1 文（「the server denied access」）は正しくない。拒否したのは `example.com` のサーバーではなく Box である（13 のログで確かめた）。
   - `deepseek.v3.2` の呼び出しは、Gateway の `bedrock` のターゲットを通って成功した。3 回のモデルの呼び出しの合計は、入力 1,609、出力 211 トークン。
 
-## 13. 拒否の記録をログで読む（成功）
+## 13. アクセス拒否のログを読む（成功）
 
 - 操作（12 の約 1 分後）:
   ```bash
@@ -412,7 +411,7 @@
   ```
   - AgentCore Memory の呼び出しも、Box が 1 件ずつ判定している。公式の手順の記述と一致する。
     > Calls to AgentCore Memory go directly to AgentCore, and Box checks them against the policy too.
-  - モデルの呼び出しの規則の名前は、手元では `route_bedrock_connect`、Runtime では `route_bedrock-api-key_connect` だった。名前が違う理由は調べていない。
+  - モデルの呼び出しの規則の名前は、実行する PC では `route_bedrock_connect`、Runtime では `route_bedrock-api-key_connect` だった。名前が違う理由は調べていない。
 
 ## 14. 片付ける（成功）
 
@@ -490,7 +489,7 @@
   - `CDKToolkit` のスタック（今回のデプロイで新しく作られた。S3 バケット、ECR のリポジトリ、IAM ロール、SSM のパラメータを含む）。ほかの CDK のデプロイでも使われるため、削除していない。
   - 削除待ちの KMS キー 1 つ（30 日後に AWS KMS が削除する）。
     > The deploy also leaves the AWS KMS key of the Amazon Elastic Container Registry (Amazon ECR) repository in the **Pending deletion** state. AWS KMS deletes it after 30 days.
-  - 手元: `agentcore dev` が作った Docker のイメージ（`agentcore-dev/agent-<ハッシュ>`）、`~/.agentcore/`、`~/.strands/box/`。
+  - 実行する PC: `agentcore dev` が作った Docker のイメージ（`agentcore-dev/agent-<ハッシュ>`）、`~/.agentcore/`、`~/.strands/box/`。
 - 出典: <https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/runtime-get-started-box.html>（Clean up）
 
 ## 15. 費用の実績を見積もる（見積もり。請求の画面は未確認）
@@ -502,7 +501,7 @@
   | Runtime | セッション 1 つ。呼び出しは 14 秒。Runtime の削除まで約 2 分 | $0.01 未満 |
   | Gateway | モデルの呼び出し 3 回と、`api.github.com` への要求 1 回 | $0.01 未満 |
   | Memory | 短期の記憶のイベントが十数件 | $0.01 未満 |
-  | モデル（DeepSeek V3.2） | 手元 2 回と Runtime 1 回の合計で、入力 3,530、出力 451 トークン | 約 $0.003 |
+  | モデル（DeepSeek V3.2） | 実行する PC から 2 回と Runtime 1 回の合計で、入力 3,530、出力 451 トークン | 約 $0.003 |
   | CodeBuild | イメージのビルド 1 回 | 単価を確かめていない。$0.05 未満と見込む |
   | ECR、KMS、Lambda、CloudWatch Logs | 約 15 分の保存と、数 MB 以下のログ | $0.01 未満 |
 
@@ -526,7 +525,7 @@ PR のレビュー（CodeRabbit と、コミット時の自動のセキュリテ
     ```
   - 直した内容: `actorId` を、英数字、ハイフン、アンダースコアの 1〜64 文字に限る検査を足した。合わない値は `ValueError` にする。
   - 再実行の結果: `22 passed in 0.01s`。`parse.py` の行のカバレッジは 100%。
-  - 手元の Box での確認（`agentcore dev` と `agentcore invoke --local`）:
+  - 実行する PC の Box での確認（`agentcore dev` と `agentcore invoke --local`）:
     ```text
     （"actorId":"user-123" の場合）
     The fetch_site tool returned: "It's not fully shipped until it's fast."
@@ -538,3 +537,30 @@ PR のレビュー（CodeRabbit と、コミット時の自動のセキュリテ
 - 指摘 2（採用）: 03 の `curl` の保存先の `TMP_DIR` と、08 の `BOX_ID` が、コマンドの例の中で設定されていなかった。設定する行を足した。
 - 指摘 3（見送り）: 同じセッションで `messages`（会話の履歴の全体）を送り直すと、キャッシュされた Agent の履歴に重ねて追加され、過去の発言が重複するという指摘（`app/agent/main.py`）。雛形の処理のままの箇所で、このハンズオンは `prompt` だけを使う。動作を確かめていないため、変更していない。README の「雛形から変えた点」に、未確認の指摘として書いた。
 - 指摘 4（見送り）: `agentcore/cdk/README.md` の、Secrets Manager への権限の付与の説明についての指摘。AgentCore CLI が生成した文書で、このハンズオンでは変更していない。
+
+## 17. Python を 3.15 に上げ、モデルを変えた理由の根拠を確かめる（成功。デプロイは未実施）
+
+- 操作（2026-12-20）: python.org で最新の安定版を確かめ、次の箇所を Python 3.15 に合わせた。
+  - `app/agent/Dockerfile`: ベースイメージを `python:3.12-slim-trixie` から `python:3.15-slim-trixie` に変えた。
+  - `app/agent/pyproject.toml`: `requires-python` を `>=3.10` から `>=3.15` に変え、`uv lock` で `uv.lock` を作り直した。
+  - `.python-version`（このディレクトリと `app/agent/`）と、GitHub Actions の `python-version` を 3.15 にした。
+- 確かめたこと:
+  - 最新の安定版は Python 3.15.3（2026-12-08 公開）。出典: <https://www.python.org/downloads/>
+  - 依存（`strands-agents` 1.70.0、`bedrock-agentcore` 1.26.1、`botocore` 1.43.127、`aws-opentelemetry-distro` 0.21.0）は、Python 3.15 で解決でき、読み込めた。PyPI の `requires_python` は、どれも `>=3.10` である。分類（classifiers）に 3.15 を挙げているパッケージは、この中にはなかった。
+  - 公式の「Use the AgentCore CLI」の前提条件は「Python 3.10 or later」である。今回の構成はコンテナ（`"build": "Container"`）のため、Runtime で動く Python は、Dockerfile のベースイメージで決まる。
+- 結果（実行する PC での実行）: `agentcore dev` が Python 3.15 のイメージをビルドし、Box の中でエージェントが起動した。コンテナの中の Python は 3.15.3 だった。
+  ```text
+  [agent]   alias       /app/.venv/bin/python -> /usr/local/bin/python3.15  (interpreter spelling)
+  [agent] INFO:     Application startup complete.
+  ```
+  12 と同じ内容の `agentcore invoke --local` を 1 回実行し、`github` は成功、`example` は `403 Forbidden` で失敗した（`status=200`、入力 638、出力 170 トークン）。
+- テスト: Python 3.15.3 で `22 passed`。
+- 未実施: Python 3.15 のイメージでの `agentcore deploy` は行っていない。11〜14 のデプロイの結果は、Python 3.12 のイメージで得たものである。
+- モデルの単価（07 の理由の根拠。Standard、`us-west-2`、100 万トークンあたり）: AWS Price List API の `us-west-2` の料金表で確かめた（2026-12-20 に取得）。
+
+  | モデル | 入力 | 出力 |
+  | --- | ---: | ---: |
+  | Claude Sonnet 5.5（グローバル。雛形の既定の `global.anthropic.claude-sonnet-5-5`） | $2.00 | $10.00 |
+  | DeepSeek V3.2（`deepseek.v3.2`） | $0.62 | $1.85 |
+
+- 出典: <https://aws.amazon.com/bedrock/pricing/>。取得した料金表は、`https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/<オファー>/current/us-west-2/index.json` の `AmazonBedrockFoundationModels`（Claude Sonnet 5.5。公開日 2026-12-18）と `AmazonBedrock`（DeepSeek V3.2。公開日 2026-12-11）。

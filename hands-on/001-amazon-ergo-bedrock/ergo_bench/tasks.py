@@ -12,7 +12,7 @@ from dataclasses import dataclass
 # 型の注釈に使う。
 from typing import Any, Iterable, Mapping
 
-# ツールが返す固定のデータ。外部のサービスを呼ばず、毎回同じ結果にするために手元に置く。
+# ツールが返す固定のデータ。外部のサービスを呼ばず、毎回同じ結果にするために、このファイルに置く。
 _CATALOG: dict[str, dict[str, int]] = {
     # りんご: 単価 120 円、在庫 10 個。
     "apple": {"unit_price_jpy": 120, "stock": 10},

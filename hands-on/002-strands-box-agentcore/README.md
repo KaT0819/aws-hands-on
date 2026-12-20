@@ -1,6 +1,6 @@
 # 002 Strands Box でエージェントをサンドボックスの中で動かす
 
-Strands Box（プレビュー）を Amazon Bedrock AgentCore Runtime で動かし、エージェントの通信が、プロファイルで許可した接続先だけに限られることを確かめるハンズオンです。公式の手順「[Get started with Strands Box on AgentCore Runtime](https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/runtime-get-started-box.html)」に沿っています。
+Strands Box（プレビュー）を Amazon Bedrock AgentCore Runtime で動かし、エージェントの通信が、プロファイルで許可した接続先だけに限られることを確かめるハンズオンです。公式の手順「[Get started with Strands Box on AgentCore Runtime](https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/runtime-get-started-box.html)」に沿っています。リージョン、モデル、Python の版は、公式の手順の指定ではなく、このハンズオンで選んだ条件です（「前提」を参照）。
 
 - 対象: Amazon Bedrock AgentCore（Runtime、Gateway、Memory）、Strands Box、Strands Agents
 - 確かめた日: 2026-12-20（AgentCore CLI 1.7.0、box 0.4.1）
@@ -8,26 +8,35 @@ Strands Box（プレビュー）を Amazon Bedrock AgentCore Runtime で動か�
 
 Strands Box はプレビューです。コマンドと機能は、一般提供までに変わることがあります。
 
+## 構成
+
+![Strands Box を AgentCore Runtime で動かす構成。エージェントの外向きの通信は Box のゲートウェイを通り、Amazon Bedrock と api.github.com への通信は許可され、許可していない接続先への通信は拒否される](docs/architecture.svg)
+
+- エージェントは、Box のサンドボックスの中で動きます。外向きの通信は、既定ですべて拒否されます。
+- 許可した通信（モデル呼び出しと `api.github.com`）は、Box のゲートウェイ（AgentCore Gateway）を通ります。
+- 実行する PC での実行（`agentcore dev`）でも、同じプロファイルで許可と拒否が判定されます。
+
 ## 目的
 
-- 許可していない接続先への通信が、手元の実行で拒否されることを確かめる。
+- 許可していない接続先への通信が、実行する PC での実行（`agentcore dev`）で拒否されることを確かめる。
 - プロファイルに接続先を 1 つ足すと、その通信が通ることを確かめる。
 - デプロイ先の AgentCore Runtime でも、同じ結果になることを確かめる。
-- 拒否の記録を、Runtime のロググループで読む。
+- アクセス拒否のログを、Runtime のロググループで読む。
 
 ## 前提
 
 - AWS アカウントと、`hands-on` という名前の AWS CLI のプロファイル
-- リージョン: `us-west-2`（オレゴン。Runtime のプラットフォームのバージョン V2 に対応している）
-- 手元の環境: Apple シリコンの Mac（macOS 15 以上）か Linux の ARM64、Node.js 20.12 以上、Python 3.10 以上、uv、Docker（または Podman、Finch）
+- リージョン: `us-west-2`（オレゴン）。公式の手順はリージョンを指定していません。条件は、Runtime のプラットフォームのバージョン V2 に対応したリージョンを選ぶことです。このハンズオンでは、検証環境としてオレゴンを選びました。
+- 実行環境（公式の条件）: Apple シリコンの Mac（macOS 15 以上）か Linux の ARM64、Node.js 20.12 以上、Python 3.10 以上、uv、Docker（または Podman、Finch）
+- 実行環境（このハンズオンで使う版）: Python 3.15。コンテナのベースイメージは `python:3.15-slim-trixie`、`requires-python` は `>=3.15`、テストは Python 3.15.3 で実行しています（log.md の 17）。2026-12-20 のデプロイの結果は、Python 3.12 のイメージで得たものです。Python 3.15 のイメージは、実行する PC での実行（`agentcore dev`）までを確かめています
 - 必要な権限: AgentCore の API の呼び出しと、CDK のブートストラップのロールの引き受け。公式の「[Use the AgentCore CLI](https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/agentcore-get-started-cli.html)」を参照
-- モデル: `deepseek.v3.2`（DeepSeek V3.2。`us-west-2` のリージョン内推論で呼ぶ）
+- モデル: `deepseek.v3.2`（DeepSeek V3.2。`us-west-2` のリージョン内推論で呼ぶ）。雛形の既定から変えています（手順 2 の「既定のモデルを変えた理由」）
 
 インフラの構築は、公式の手順どおり AgentCore CLI で行います（このリポジトリの「Terraform で構築する」という決まりの例外です）。AgentCore CLI は、内部で AWS CDK を使い、CloudFormation のスタックを 1 つ作ります。
 
 ### 作られるリソース
 
-既定の構成（`contained`）で、スタック `AgentCore-BoxHandsOn-default` に次のリソースが作られます（合計 27。内訳は log.md の 11）。
+既定の構成（`contained`）で、スタック `AgentCore-BoxHandsOn-default` に次のリソースが作られます（約 30 個。内訳は log.md の 11）。
 
 - AgentCore Runtime、AgentCore Memory、AgentCore Gateway（`agent-box-egress`）とターゲット 2 つ
 - Amazon ECR のリポジトリと、暗号化用の AWS KMS キー
@@ -96,15 +105,22 @@ cd BoxHandsOn
 - `actorId` の検査は、文字の種類と長さだけを確かめます。呼び出し元が本人の `actorId` を指定しているかどうかは確かめていません。利用者ごとに記憶を分ける用途では、認証の結果から `actorId` を決める必要があります。
 - 同じセッションで `messages`（会話の履歴の全体）を送り直すと、過去の発言が重複するという指摘を、レビューで受けました。動作は確かめていません。このハンズオンは `prompt` だけを使います。
 
+#### 既定のモデルを変えた理由
+
+公式の Box の手順のページには、モデルの指定がありません。モデルは、雛形が生成する `app/agent/model/load.py` で決まります（公式の「[Use the AgentCore CLI](https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/agentcore-get-started-cli.html)」の「Project structure」に記載）。雛形の既定は `global.anthropic.claude-sonnet-5-5` です。このハンズオンでは、次の 2 つの理由で `deepseek.v3.2` に変えました。
+
+- 検証の費用を抑えるため。100 万トークンあたりの単価（Standard、`us-west-2`）は、既定のモデルが入力 $2.00、出力 $10.00（グローバル）、DeepSeek V3.2 が入力 $0.62、出力 $1.85 です（2026-12-20 に AWS Price List API で確認。[Amazon Bedrock の料金](https://aws.amazon.com/bedrock/pricing/)）。
+- モデルの呼び出しをオレゴンの中で完結させるため。`global.` で始まる ID は、リクエストを複数のリージョンに振り分けるプロファイルです。`deepseek.v3.2` は、`us-west-2` のリージョン内推論で呼べます。
+
 モデルを変える場合は、`app/agent/model/load.py` と `agentcore/agentcore.json` の `modelId` を同じ値にします。AgentCore Runtime では、Box の Gateway が呼べるモデルが `modelId` の 1 つに限られます（log.md の 07、10）。
 
 `agentcore deploy` は、`agentcore/aws-targets.json` にアカウント ID を書き込みます。**このファイルの変更をコミットしないでください。** リポジトリには、書き込まれる前の内容（`[]`）を置いています。
 
-### 3. 手元で拒否を確かめる
+### 3. 実行する PC で拒否を確かめる
 
 手順 4 の許可を足す前の状態を確かめる場合は、`.box/agent/local/profile.toml` の末尾の `[egress.github]` の 2 行を、行頭に `#` を付けて無効にしてから実行します。
 
-1 つ目の端末で、Runtime を手元で起動します。コンテナのイメージがビルドされ、Box の中でエージェントが起動します。
+1 つ目の端末で、Runtime を実行する PC で起動します。コンテナのイメージがビルドされ、Box の中でエージェントが起動します。
 
 ```bash
 agentcore dev
@@ -133,7 +149,7 @@ destinations = ["api.github.com"]
 ```bash
 # プロファイルから Gateway のターゲットを作り、CloudFormation のテンプレートを生成する。
 agentcore build
-# CDK のブートストラップ（未実施の場合）と、スタックの作成を行う。今回は約 9 分かかった。
+# CDK のブートストラップ（未実施の場合）と、スタックの作成を行う。今回は約 10 分かかった。
 agentcore deploy
 # デプロイされた Runtime、Memory、Gateway とターゲットを表示する。
 agentcore status
@@ -148,7 +164,7 @@ agentcore invoke --runtime agent \
   --payload '{"prompt":"Use fetch_site with the site github and tell me what it returned. Then use fetch_site with the site example and tell me what happened."}'
 ```
 
-### 7. 拒否の記録をログで読む
+### 7. アクセス拒否のログを読む
 
 呼び出しの約 1 分後に実行します。
 
@@ -158,11 +174,11 @@ agentcore logs runtime --since 15m --query '"deny"'
 
 ### テスト
 
-AWS を呼ばない処理（`app/agent/parse.py` の、呼び出しの本文の検査）にテストがあります。GitHub Actions が、このディレクトリで pytest を実行します。
+AWS を呼ばない処理（`app/agent/parse.py` の、呼び出しの本文の検査）にテストがあります。GitHub Actions が、Python 3.15 を使い、このディレクトリで pytest を実行します。
 
 ```bash
 # hands-on/002-strands-box-agentcore/ で実行する。
-python -m venv .venv && .venv/bin/pip install -r requirements-dev.txt
+python3.15 -m venv .venv && .venv/bin/pip install -r requirements-dev.txt
 .venv/bin/python -m pytest
 ```
 
@@ -172,18 +188,18 @@ python -m venv .venv && .venv/bin/pip install -r requirements-dev.txt
 
 | 段階 | 結果 |
 | --- | --- |
-| 手元での拒否（手順 3） | 成功。`fetch_site` が `URLError: urlopen error Tunnel connection failed: 403 Forbidden` を返した |
+| 実行する PC での拒否（手順 3） | 成功。`fetch_site` が `URLError: urlopen error Tunnel connection failed: 403 Forbidden` を返した |
 | 許可後の成功（手順 4） | 成功。`https://api.github.com/zen` の 1 行（`Keep it logically awesome.`）が返った |
-| デプロイ（手順 5） | 成功。1 回目の実行で完了した。組織の制限による拒否は起きなかった |
+| デプロイ（手順 5） | 成功。1 回目の実行で完了した |
 | デプロイ先の呼び出し（手順 6） | 成功。`github` は 1 行（`Responsive is better than fast.`）が返り、`example` は `Tunnel connection failed: 403 Forbidden` で失敗した |
-| 拒否のログ（手順 7） | 成功。`example.com:443` への `net:connect` が、規則 `<default-deny>`、原因 `no_match` で `deny` と記録されていた |
+| アクセス拒否のログ（手順 7） | 成功。`example.com:443` への `net:connect` が、規則 `<default-deny>`、原因 `no_match` で `deny` と記録されていた |
 | 片付け | 成功。スタックと 3 つのロググループを削除した |
 
-手順 3〜7 の結果は、`actorId` の検査（log.md の 16）を足す前のコードのものです。検査を足したあとのコードは、手元（`agentcore dev`）での呼び出しだけを確かめています。
+手順 3〜7 の結果は、`actorId` の検査（log.md の 16）を足す前のコードのものです。検査を足したあとのコードは、実行する PC（`agentcore dev`）での呼び出しだけを確かめています。
 
-手元での拒否（手順 3）。下半分は、コンテナの中で `box runs history` を実行して読んだ、Box の判定の記録です（公式の手順にない操作。log.md の 08）。
+実行する PC での拒否（手順 3）。下半分は、コンテナの中で `box runs history` を実行して読んだ、Box の判定の記録です（公式の手順にない操作。log.md の 08）。
 
-![手元の実行で、api.github.com への接続が拒否された端末の出力](images/01-local-denied.png)
+![実行する PC での実行で、api.github.com への接続が拒否された端末の出力](images/01-local-denied.png)
 
 許可後の成功（手順 4）。
 
@@ -193,13 +209,13 @@ python -m venv .venv && .venv/bin/pip install -r requirements-dev.txt
 
 ![デプロイ先の Runtime で、github は成功し、example は拒否された端末の出力](images/03-deployed-invoke.png)
 
-拒否のログ（手順 7）。読みやすいように改行し、一部を省いています。
+アクセス拒否されたログの抜粋（手順 7）。読みやすいように改行し、一部を省いています。
 
 ![Runtime のロググループに記録された、example.com への接続の拒否](images/04-deny-log.png)
 
 実行して分かったことは次のとおりです。
 
-- 失敗した試行はなかった。雛形の既定のモデル（`global.anthropic.claude-sonnet-5-5`）は、このアカウントでは組織のポリシー（SCP）でクロスリージョン推論が拒否されるため、実行の前に `deepseek.v3.2` に差し替えた。既定のモデルでの呼び出しは試していない。
+- 失敗した試行はなかった。モデルは、実行の前に雛形の既定（`global.anthropic.claude-sonnet-5-5`）から `deepseek.v3.2` に差し替えた（理由は手順 2）。既定のモデルでの呼び出しは試していない。
 - `agentcore build` は、`modelId` のモデルだけを許可する IAM ポリシー（`agentcore/box-bedrock-policy.json`）を生成した。
 - AgentCore Memory の呼び出しも、Box が 1 件ずつ判定していた（log.md の 13）。
 - DeepSeek V3.2 の応答の本文に、`<｜DSML｜function_calls` という文字列が含まれた。ツールの呼び出し自体は行われた。原因は調べていない。
@@ -238,7 +254,7 @@ CODEBUILD_PROJECT=$(aws cloudformation describe-stack-resources --region "$AWS_R
 # 2. プロジェクトの仕様からリソースを除く（agentcore/agentcore.json が書き換わる）。
 agentcore remove all --yes
 
-# 3. デプロイで、Runtime、Gateway、Memory、スタックを削除する。今回は約 6 分かかった。
+# 3. デプロイで、Runtime、Gateway、Memory、スタックを削除する。今回は約 5 分かかった。
 agentcore deploy --yes
 
 # 4. スタックが残したリソースを、スタック ID で調べる（名前で調べない。同じ名前の削除済みのスタックがあり得るため）。
