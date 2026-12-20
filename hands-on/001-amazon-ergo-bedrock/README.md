@@ -79,7 +79,7 @@ export AWS_REGION=us-west-2
 aws sts get-caller-identity --query Arn --output text | sed -E 's/[0-9]{12}/123456789012/'
 ```
 
-`sed` は、表示されるアカウント ID を `123456789012` に置き換えます。「Token has expired」と表示された場合は、`aws sso login --profile hands-on` を実行します。
+「Token has expired」と表示された場合は、`aws sso login --profile hands-on` を実行します。
 
 boto3 は `AWS_REGION` を読み取りません（読み取るのは `AWS_DEFAULT_REGION`）。このハンズオンのスクリプトは、`AWS_REGION` を読んで boto3 に引数で渡します。
 

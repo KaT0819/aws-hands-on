@@ -184,7 +184,7 @@ python3.15 -m venv .venv && .venv/bin/pip install -r requirements-dev.txt
 
 ## 結果
 
-2026-12-20 に `us-west-2` で実行した結果です。出力の全体は [log.md](log.md) にあります。画像は、画面の撮影ではなく、伏せたあとの端末の出力（テキスト）から生成したものです。
+2026-12-20 に `us-west-2` で実行した結果です。出力の全体は [log.md](log.md) にあります。
 
 | 段階 | 結果 |
 | --- | --- |
