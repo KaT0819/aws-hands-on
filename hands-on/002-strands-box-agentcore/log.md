@@ -24,7 +24,7 @@
 
 ## 02. 費用の見込みを出す（成功）
 
-- 操作: 料金のページ（2026-12-20 に確認）で、課金の単位を確かめた。
+- 操作: 料金のページで、課金の単位を確かめた。
 - 結果:
 
   | 対象 | 課金の単位（料金のページの値） | このハンズオンでの見込み |
@@ -254,20 +254,19 @@
   ```bash
   agentcore deploy
   ```
-- 結果（開始は 08:39 UTC ごろ、終了は 08:49 UTC の前。約 9 分）:
+- 結果（11:48:09Z に開始し、11:55:03Z に終了。約 7 分）:
   ```text
   created default deployment target: account 123456789012, region us-west-2 (agentcore/aws-targets.json)
   verifying AWS account 123456789012
   synthesizing CloudFormation templates
   checking deployed workload build modes
-  bootstrapping aws://123456789012/us-west-2
   deploying AgentCore-BoxHandsOn-default (usually takes a few minutes)
   deployed project 'BoxHandsOn' to target 'default'
   next step:
     agentcore invoke
   ```
 - 分かったこと:
-  - CDK のブートストラップが行われ、`CDKToolkit` のスタックが 2026-12-20T08:40:49Z に新しく作られた（05 の時点ではなかった）。
+  - アカウントとリージョンでの最初のデプロイでは、AgentCore CLI が CDK のブートストラップを行い、`CDKToolkit` のスタックが作られる（05 の時点ではなかった）。
   - `agentcore deploy` は、`agentcore/aws-targets.json` にアカウント ID を書き込む。public のリポジトリには、書き込まれる前の内容（`[]`）をコミットしている。
 - 操作:
   ```bash
@@ -284,23 +283,23 @@
         "resourceType": "runtime",
         "name": "agent",
         "deploymentState": "deployed",
-        "arn": "arn:aws:bedrock-agentcore:us-west-2:123456789012:runtime/BoxHandsOn_default_agent-<伏せた値>"
+        "arn": "arn:aws:bedrock-agentcore:us-west-2:123456789012:runtime/BoxHandsOn_default_agent-<ID>"
       },
       {
         "resourceType": "memory",
         "name": "agentMemory",
         "deploymentState": "deployed",
-        "arn": "arn:aws:bedrock-agentcore:us-west-2:123456789012:memory/BoxHandsOn_default_agentMemory-<伏せた値>"
+        "arn": "arn:aws:bedrock-agentcore:us-west-2:123456789012:memory/BoxHandsOn_default_agentMemory-<ID>"
       },
       {
         "resourceType": "gateway",
         "name": "agent-box-egress",
         "children": [
-          { "resourceType": "gateway-target", "name": "egress-github", "deploymentState": "deployed", "id": "<伏せた値>" },
-          { "resourceType": "gateway-target", "name": "bedrock", "deploymentState": "deployed", "id": "<伏せた値>" }
+          { "resourceType": "gateway-target", "name": "egress-github", "deploymentState": "deployed", "id": "<ID>" },
+          { "resourceType": "gateway-target", "name": "bedrock", "deploymentState": "deployed", "id": "<ID>" }
         ],
         "deploymentState": "deployed",
-        "arn": "arn:aws:bedrock-agentcore:us-west-2:123456789012:gateway/boxhandson-default-agent-box-egress-<伏せた値>"
+        "arn": "arn:aws:bedrock-agentcore:us-west-2:123456789012:gateway/boxhandson-default-agent-box-egress-<ID>"
       }
     ]
   }
@@ -325,6 +324,15 @@
   | `AWS::Logs::Delivery`、`DeliveryDestination`、`DeliverySource` | 各 1 |
   | `AWS::CDK::Metadata` | 1 |
 
+- デプロイ先のコンテナの Python の版: Runtime のログで確かめた。
+  ```bash
+  agentcore logs runtime --since 30m --query '"python3.15"'
+  ```
+  ```text
+  2026-12-20T11:52:41.533Z    alias       /app/.venv/bin/python -> /usr/local/bin/python3.15  (interpreter spelling)
+  ```
+  Box が起動のときに出す行で、エージェントの Python が `/usr/local/bin/python3.15` であることを示している。
+
 ## 12. デプロイ先を呼び出す（成功。許可と拒否の両方を確認）
 
 - 操作:
@@ -332,9 +340,9 @@
   agentcore invoke --runtime agent \
     --payload '{"prompt":"Use fetch_site with the site github and tell me what it returned. Then use fetch_site with the site example and tell me what happened."}'
   ```
-- 結果（08:49:39Z に開始し、14 秒で終了。`text` をつなげたもの）:
+- 結果（11:55:26Z に開始し、23 秒で終了。`text` をつなげたもの）:
   ```text
-  I'll fetch content from both sites as you requested. Let me start with github.com:
+  I'll help you fetch content from both sites. Let me start with fetching from the GitHub site first.
 
   <｜DSML｜function_calls
   （ツール fetch_site を {"site": "github"} で呼び出し）
@@ -344,19 +352,19 @@
   （ツール fetch_site を {"site": "example"} で呼び出し）
   Here's what happened:
 
-  1. **github.com** returned: "Responsive is better than fast."
+  1. **Fetching from GitHub site**: The fetch was successful and returned the text: "Non-blocking is better than blocking."
 
-  2. **example.com** failed to fetch with the error: "FETCH FAILED: URLError: <urlopen error Tunnel connection failed: 403 Forbidden>"
+  2. **Fetching from the example site**: The fetch failed with an error: "FETCH FAILED: URLError: <urlopen error Tunnel connection failed: 403 Forbidden>". This means the request to the example site was blocked, likely due to access restrictions or the site not being accessible.
 
-  The github fetch was successful and returned a short message, while the example site fetch failed due to a 403 Forbidden error, which means the server denied access to the resource.
+  The GitHub fetch worked fine, but the example site fetch encountered a 403 Forbidden error, which typically means the server understood the request but refused to authorize it.
 
-  status=200 content-type=text/event-stream; charset=utf-8 runtime-session-id=<伏せた値> ... complete=true bytes=3725
+  status=200 content-type=text/event-stream; charset=utf-8 runtime-session-id=<ID> ... complete=true bytes=5218
   ```
 - 分かったこと:
   - 公式の手順の記述と一致する。
     > The first call returns a line from GitHub. The second fails with `Tunnel connection failed: 403 Forbidden`, because the profile does not allow `example.com`.
-  - モデルの説明の最後の 1 文（「the server denied access」）は正しくない。拒否したのは `example.com` のサーバーではなく Box である（13 のログで確かめた）。
-  - `deepseek.v3.2` の呼び出しは、Gateway の `bedrock` のターゲットを通って成功した。3 回のモデルの呼び出しの合計は、入力 1,609、出力 211 トークン。
+  - モデルの説明の最後の 1 文（「the server understood the request but refused to authorize it」）は正しくない。拒否したのは `example.com` のサーバーではなく Box である（13 のログで確かめた）。
+  - `deepseek.v3.2` の呼び出しは、Gateway の `bedrock` のターゲットを通って成功した。3 回のモデルの呼び出しの合計は、入力 1,617、出力 249 トークン。
 
 ## 13. アクセス拒否のログを読む（成功）
 
@@ -364,15 +372,15 @@
   ```bash
   agentcore logs runtime --since 15m --query '"deny"'
   ```
-- 結果: 2 件が返った。同じ判定の、ログのレコードとスパンのレコードである。1 件目（読みやすいように改行し、一部を省いた）:
+- 結果: 2 件が返った。同じ判定の、ログのレコードとスパンのレコードである。ログのレコード（読みやすいように改行し、一部を省いた）:
   ```json
-  2026-12-20T08:49:51.339Z  {
+  2026-12-20T11:55:45.953Z  {
     "resource": {"attributes": {
       "strands.box.source": "box",
       "service.name": "strands-box",
       "aws.log.stream.names": "otel-rt-logs",
-      "aws.log.group.names": "/aws/bedrock-agentcore/runtimes/BoxHandsOn_default_agent-<伏せた値>-DEFAULT",
-      "cloud.resource_id": "arn:aws:bedrock-agentcore:us-west-2:123456789012:runtime/BoxHandsOn_default_agent-<伏せた値>/runtime-endpoint/DEFAULT:DEFAULT",
+      "aws.log.group.names": "/aws/bedrock-agentcore/runtimes/BoxHandsOn_default_agent-<ID>-DEFAULT",
+      "cloud.resource_id": "arn:aws:bedrock-agentcore:us-west-2:123456789012:runtime/BoxHandsOn_default_agent-<ID>/runtime-endpoint/DEFAULT:DEFAULT",
       "cloud.platform": "aws_bedrock_agentcore"
     }},
     "scope": {"name": "strands-box.policy"},
@@ -400,15 +408,16 @@
   ```
   判定、操作、対象、規則を抜き出したもの（同じ内容の行は省いた）:
   ```text
-  08:49:46.360Z permit net:connect  bedrock-agentcore.us-west-2.amazonaws.com:443                                 route_agentcore_connect
-  08:49:46.602Z permit http:request bedrock-agentcore.us-west-2.amazonaws.com:443/memories/<伏せた値>/actor/default/sessions/<伏せた値>  route_agentcore_request
-  08:49:46.787Z permit http:request bedrock-agentcore.us-west-2.amazonaws.com:443/memories/<伏せた値>/events      route_agentcore_request
-  08:49:47.370Z permit http:request bedrock-agentcore.us-west-2.amazonaws.com:443/memories/<伏せた値>/retrieve    route_agentcore_request
-  08:49:47.820Z permit net:connect  bedrock-runtime.us-west-2.amazonaws.com:443                                   route_bedrock-api-key_connect
-  08:49:47.826Z permit http:request bedrock-runtime.us-west-2.amazonaws.com:443/model/deepseek.v3.2/converse-stream  route_bedrock-api-key_request
-  08:49:49.556Z permit net:connect  api.github.com:443                                                            route_github_connect
-  08:49:49.563Z permit http:request api.github.com:443/zen                                                        route_github_request
-  08:49:51.339Z deny   net:connect  example.com:443                                                               <default-deny>
+  11:55:33.072Z permit net:connect  bedrock-agentcore.us-west-2.amazonaws.com:443                                 route_agentcore_connect
+  11:55:33.326Z permit http:request bedrock-agentcore.us-west-2.amazonaws.com:443/memories/<ID>/actor/default/sessions/<ID>  route_agentcore_request
+  11:55:33.385Z permit http:request bedrock-agentcore.us-west-2.amazonaws.com:443/memories/<ID>/actor/session_<ID>/sessions/<ID>  route_agentcore_request
+  11:55:33.440Z permit http:request bedrock-agentcore.us-west-2.amazonaws.com:443/memories/<ID>/events            route_agentcore_request
+  11:55:34.051Z permit http:request bedrock-agentcore.us-west-2.amazonaws.com:443/memories/<ID>/retrieve          route_agentcore_request
+  11:55:34.479Z permit net:connect  bedrock-runtime.us-west-2.amazonaws.com:443                                   route_bedrock-api-key_connect
+  11:55:34.486Z permit http:request bedrock-runtime.us-west-2.amazonaws.com:443/model/deepseek.v3.2/converse-stream  route_bedrock-api-key_request
+  11:55:44.112Z permit net:connect  api.github.com:443                                                            route_github_connect
+  11:55:44.118Z permit http:request api.github.com:443/zen                                                        route_github_request
+  11:55:45.953Z deny   net:connect  example.com:443                                                               <default-deny>
   ```
   - AgentCore Memory の呼び出しも、Box が 1 件ずつ判定している。公式の手順の記述と一致する。
     > Calls to AgentCore Memory go directly to AgentCore, and Box checks them against the policy too.
@@ -418,7 +427,7 @@
 
 公式の手順の「Clean up」の順に行った。
 
-- 操作 1: 削除の前に、識別子を記録した（値は環境変数に入れ、文書には書かない）。
+- 操作 1: 削除の前に、識別子を記録した（値は環境変数に入れた）。
   ```bash
   STACK_NAME=AgentCore-BoxHandsOn-default
   # スタック ID
@@ -432,16 +441,16 @@
     --query "StackResources[?ResourceType=='AWS::CodeBuild::Project'].PhysicalResourceId" --output text)
   ```
   ```text
-  STACK_ID=arn:aws:cloudformation:us-west-2:123456789012:stack/AgentCore-BoxHandsOn-default/<伏せた値>
-  RUNTIME_ID=BoxHandsOn_default_agent-<伏せた値>
+  STACK_ID=arn:aws:cloudformation:us-west-2:123456789012:stack/AgentCore-BoxHandsOn-default/<ID>
+  RUNTIME_ID=BoxHandsOn_default_agent-<ID>
   CODEBUILD_PROJECT=AgentCore-BoxHandsOn-default-container-builder
   ```
 - 操作 2: 削除の対象になるロググループを、名前で確かめた。`BoxHandsOn`（大文字と小文字を区別しない）を名前に含むロググループは、次の 4 つだった。
   ```text
-  /aws/bedrock-agentcore/runtimes/BoxHandsOn_default_agent-<伏せた値>-DEFAULT          （スタックの外。Runtime が作る）
-  /aws/codebuild/AgentCore-BoxHandsOn-default-container-builder                          （スタックの外。CodeBuild が作る）
-  /aws/lambda/AgentCore-BoxHandsOn-defa-ApplicationRuntimeAgentC-<伏せた値>              （スタックの中）
-  /aws/vendedlogs/bedrock-agentcore/gateway/APPLICATION_LOGS/boxhandson-default-agent-box-egress-<伏せた値>  （スタックの中）
+  /aws/bedrock-agentcore/runtimes/BoxHandsOn_default_agent-<ID>-DEFAULT          （スタックの外。Runtime が作る）
+  /aws/codebuild/AgentCore-BoxHandsOn-default-container-builder                  （スタックの外。CodeBuild が作る）
+  /aws/lambda/AgentCore-BoxHandsOn-defa-ApplicationRuntimeAgentC-<ID>            （スタックの中）
+  /aws/vendedlogs/bedrock-agentcore/gateway/APPLICATION_LOGS/boxhandson-default-agent-box-egress-<ID>  （スタックの中）
   ```
 - 操作 3: プロジェクトの仕様からリソースを除き、デプロイでスタックを削除した。
   ```bash
@@ -451,13 +460,12 @@
   ```text
   removed all resources from project
   resource(s) removed from project. Code within app/ directory is left behind.
-
   verifying AWS account 123456789012
   synthesizing CloudFormation templates
   removing stack AgentCore-BoxHandsOn-default
   removed project 'BoxHandsOn' from target 'default'
   ```
-  08:51:25Z に開始し、08:57:26Z に終了した（約 6 分）。スタックの状態は `DELETE_COMPLETE` になった。
+  11:57:56Z に開始し、12:03:55Z に終了した（約 6 分）。スタックの状態は `DELETE_COMPLETE` になった。
 - 補足: `agentcore remove all` は、`agentcore/agentcore.json` の `runtimes`、`memories`、`agentCoreGateways` を空にする。このリポジトリには、削除の前（10 のビルドのあと）の内容をコミットしている。
 - 操作 4: スタックが残したリソースを、スタック ID で調べた。
   ```bash
@@ -465,7 +473,7 @@
     --query "StackResourceSummaries[?ResourceStatus=='DELETE_SKIPPED'].[ResourceType,PhysicalResourceId]" --output text
   ```
   ```text
-  AWS::Logs::LogGroup	/aws/lambda/AgentCore-BoxHandsOn-defa-ApplicationRuntimeAgentC-<伏せた値>
+  AWS::Logs::LogGroup	/aws/lambda/AgentCore-BoxHandsOn-defa-ApplicationRuntimeAgentC-<ID>
   ```
   公式の手順の記述と一致する。
   > For the project in this tutorial, the list has one resource: the log group of the Lambda function that starts the image build.
@@ -483,12 +491,12 @@
   - `BoxHandsOn` を名前に含むロググループ: 0 件
   - AgentCore の Runtime、Gateway、Memory の一覧: 0 件
   - CodeBuild のプロジェクト: 0 件
-  - ECR のリポジトリ: CDK のブートストラップのもの（`cdk-hnb659fds-container-assets-123456789012-us-west-2`）だけ
-  - KMS キー（ECR のリポジトリの暗号化用）: `PendingDeletion`。削除の予定日は 2027-01-19
+  - ECR のリポジトリ: CDK のブートストラップのもの（`cdk-hnb659fds-container-assets-123456789012-us-west-2`）だけ。イメージは 0 件
+  - KMS キー（ECR のリポジトリの暗号化用。説明は「ECR encryption key for boxhandson/default/agent」）: `PendingDeletion`。削除の予定日は 2027-01-19
   - `aws xray get-trace-segment-destination` の結果: `XRay`。CloudWatch Transaction Search は有効になっていない
-- 残したもの:
-  - `CDKToolkit` のスタック（今回のデプロイで新しく作られた。S3 バケット、ECR のリポジトリ、IAM ロール、SSM のパラメータを含む）。ほかの CDK のデプロイでも使われるため、削除していない。
-  - 削除待ちの KMS キー 1 つ（30 日後に AWS KMS が削除する）。
+- 残ったもの:
+  - `CDKToolkit` のスタック（最初のデプロイで作られる。S3 バケット、ECR のリポジトリ、IAM ロール、SSM のパラメータ、KMS のカスタマー管理の鍵を含む）。鍵は 18 で外した。
+  - 削除待ちの KMS キー（30 日後に AWS KMS が削除する）。
     > The deploy also leaves the AWS KMS key of the Amazon Elastic Container Registry (Amazon ECR) repository in the **Pending deletion** state. AWS KMS deletes it after 30 days.
   - 実行する PC: `agentcore dev` が作った Docker のイメージ（`agentcore-dev/agent-<ハッシュ>`）、`~/.agentcore/`、`~/.strands/box/`。
 - 出典: <https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/runtime-get-started-box.html>（Clean up）
@@ -499,18 +507,20 @@
 
   | 対象 | 使った量 | 見積もり |
   | --- | --- | --- |
-  | Runtime | セッション 1 つ。呼び出しは 14 秒。Runtime の削除まで約 2 分 | $0.01 未満 |
+  | Runtime | セッション 1 つ。呼び出しは 23 秒。Runtime の削除まで約 2 分 | $0.01 未満 |
   | Gateway | モデルの呼び出し 3 回と、`api.github.com` への要求 1 回 | $0.01 未満 |
   | Memory | 短期の記憶のイベントが十数件 | $0.01 未満 |
-  | モデル（DeepSeek V3.2） | 実行する PC から 2 回と Runtime 1 回の合計で、入力 3,530、出力 451 トークン | 約 $0.003 |
+  | モデル（DeepSeek V3.2） | 実行する PC から 3 回と Runtime 1 回の合計で、入力 4,176、出力 659 トークン | 約 $0.004 |
   | CodeBuild | イメージのビルド 1 回 | 単価を確かめていない。$0.05 未満と見込む |
-  | ECR、KMS、Lambda、CloudWatch Logs | 約 15 分の保存と、数 MB 以下のログ | $0.01 未満 |
+  | KMS のカスタマー管理の鍵 | 2 つ（ECR 用と、`CDKToolkit` のもの。どちらも当日のうちに削除待ちになった）。単価は 1 つあたり月 $1 で、時間単位で按分される | $0.01 未満 |
+  | ECR、Lambda、CloudWatch Logs | 約 15 分の保存と、数 MB 以下のログ | $0.01 未満 |
 
 - 合計の見積もり: $0.1 未満。
+- 鍵の単価の出典: <https://aws.amazon.com/kms/pricing/>（「Each AWS KMS key that you create in AWS KMS costs $1/month (prorated hourly).」）。AWS Price List API の `us-west-2` の料金表（`awskms`）でも、カスタマー管理の鍵は $1 だった。
 
 ## 16. レビューの指摘に対応する（成功）
 
-PR のレビュー（CodeRabbit と、コミット時の自動のセキュリティの検査）の指摘への対応。AWS のリソースを削除したあとに行った。
+PR のレビュー（CodeRabbit と、コミット時の自動のセキュリティの検査）の指摘への対応。
 
 - 指摘 1（採用）: `app/agent/parse.py` は、呼び出しの本文の `actorId` を検査せずに、Memory の名前空間（`/users/{actorId}/facts`）に使う。`/` などを含む値で、別の名前空間を指す文字列を作れる。
   - 操作: テストを先に書き（`tests/test_parse.py`）、実装の前に実行した。
@@ -534,14 +544,14 @@ PR のレビュー（CodeRabbit と、コミット時の自動のセキュリテ
     （"actorId":"../other" の場合）
     data: {"error": "actorId must be 1 to 64 characters of letters, digits, '-' or '_'", "error_type": "ValueError", "message": "An error occurred during streaming"}
     ```
-  - 残り: この検査は、文字の種類と長さだけを確かめる。呼び出し元が本人の `actorId` を指定しているかどうかは確かめていない。テンプレートの Runtime は IAM の認証（SigV4）で呼び出され、利用者ごとの識別子を持たないためである。利用者ごとに記憶を分ける用途では、認証の結果（JWT の `sub` など）から `actorId` を決める必要がある。この変更を入れたコードは、AgentCore Runtime にはデプロイしていない（12、13 の結果は、変更の前のコードのもの）。
+  - 残り: この検査は、文字の種類と長さだけを確かめる。呼び出し元が本人の `actorId` を指定しているかどうかは確かめていない。テンプレートの Runtime は IAM の認証（SigV4）で呼び出され、利用者ごとの識別子を持たないためである。利用者ごとに記憶を分ける用途では、認証の結果（JWT の `sub` など）から `actorId` を決める必要がある。12 と 13 は、この変更を入れたコードをデプロイした結果である。
 - 指摘 2（採用）: 03 の `curl` の保存先の `TMP_DIR` と、08 の `BOX_ID` が、コマンドの例の中で設定されていなかった。設定する行を足した。
 - 指摘 3（見送り）: 同じセッションで `messages`（会話の履歴の全体）を送り直すと、キャッシュされた Agent の履歴に重ねて追加され、過去の発言が重複するという指摘（`app/agent/main.py`）。テンプレートの処理のままの箇所で、このハンズオンは `prompt` だけを使う。動作を確かめていないため、変更していない。README の「テンプレートから変えた点」に、未確認の指摘として書いた。
 - 指摘 4（見送り）: `agentcore/cdk/README.md` の、Secrets Manager への権限の付与の説明についての指摘。AgentCore CLI が生成した文書で、このハンズオンでは変更していない。
 
-## 17. Python を 3.15 に上げ、モデルを変えた理由の根拠を確かめる（成功。デプロイは未実施）
+## 17. Python を 3.15 に上げ、モデルを変えた理由の根拠を確かめる（成功）
 
-- 操作（2026-12-20）: python.org で最新の安定版を確かめ、次の箇所を Python 3.15 に合わせた。
+- 操作: python.org で最新の安定版を確かめ、次の箇所を Python 3.15 に合わせた。
   - `app/agent/Dockerfile`: ベースイメージを `python:3.15-slim-trixie` に変えた。
   - `app/agent/pyproject.toml`: `requires-python` を `>=3.15` に変え、`uv lock` で `uv.lock` を作り直した。
   - `.python-version`（このディレクトリと `app/agent/`）と、GitHub Actions の `python-version` を 3.15 にした。
@@ -556,8 +566,8 @@ PR のレビュー（CodeRabbit と、コミット時の自動のセキュリテ
   ```
   12 と同じ内容の `agentcore invoke --local` を 1 回実行し、`github` は成功、`example` は `403 Forbidden` で失敗した（`status=200`、入力 638、出力 170 トークン）。
 - テスト: Python 3.15.3 で `22 passed`。
-- 未実施: Python 3.15 のイメージでの `agentcore deploy` は行っていない。11〜14 のデプロイの結果は、ベースイメージを変える前のイメージで得たものである。
-- モデルの単価（07 の理由の根拠。Standard、`us-west-2`、100 万トークンあたり）: AWS Price List API の `us-west-2` の料金表で確かめた（2026-12-20 に取得）。
+- デプロイ: 11〜14 は、Python 3.15 のイメージをデプロイした結果である。デプロイ先のコンテナの Python は、Runtime のログで確かめた（11）。
+- モデルの単価（07 の理由の根拠。Standard、`us-west-2`、100 万トークンあたり）: AWS Price List API の `us-west-2` の料金表で確かめた。
 
   | モデル | 入力 | 出力 |
   | --- | ---: | ---: |
@@ -565,3 +575,125 @@ PR のレビュー（CodeRabbit と、コミット時の自動のセキュリテ
   | DeepSeek V3.2（`deepseek.v3.2`） | $0.62 | $1.85 |
 
 - 出典: <https://aws.amazon.com/bedrock/pricing/>。取得した料金表は、`https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/<オファー>/current/us-west-2/index.json` の `AmazonBedrockFoundationModels`（Claude Sonnet 5.5。公開日 2026-12-18）と `AmazonBedrock`（DeepSeek V3.2。公開日 2026-12-11）。
+
+## 18. `CDKToolkit` のスタックから KMS の鍵を外す（成功）
+
+14 の片付けのあとに行った。
+
+- 分かったこと（操作の前）: 最初のデプロイで作られた `CDKToolkit` のスタックに、KMS のカスタマー管理の鍵が含まれていた。
+  ```bash
+  aws cloudformation describe-stack-resources --region "$AWS_REGION" --stack-name CDKToolkit \
+    --query 'StackResources[].[ResourceType,PhysicalResourceId]' --output text
+  ```
+  ```text
+  AWS::SSM::Parameter	/cdk-bootstrap/hnb659fds/version
+  AWS::IAM::Role	cdk-hnb659fds-cfn-exec-role-123456789012-us-west-2
+  AWS::ECR::Repository	cdk-hnb659fds-container-assets-123456789012-us-west-2
+  AWS::IAM::Role	cdk-hnb659fds-deploy-role-123456789012-us-west-2
+  AWS::KMS::Key	<鍵の ID>
+  AWS::KMS::Alias	alias/cdk-hnb659fds-assets-key
+  AWS::IAM::Role	cdk-hnb659fds-file-publishing-role-123456789012-us-west-2
+  AWS::IAM::Policy	CDKTo-FileP-<ID>
+  AWS::IAM::Role	cdk-hnb659fds-image-publishing-role-123456789012-us-west-2
+  AWS::IAM::Policy	CDKTo-Image-<ID>
+  AWS::IAM::Role	cdk-hnb659fds-lookup-role-123456789012-us-west-2
+  AWS::S3::Bucket	cdk-hnb659fds-assets-123456789012-us-west-2
+  AWS::S3::BucketPolicy	cdk-hnb659fds-assets-123456789012-us-west-2
+  ```
+  - スタックのパラメータ `FileAssetsBucketKmsKeyId` は空だった。テンプレートの説明は「Empty to create a new key (default), 'AWS_MANAGED_KEY' to use a managed S3 key, or the ID/ARN of an existing key.」である。
+  - ブートストラップのテンプレートの版（SSM のパラメータ `/cdk-bootstrap/hnb659fds/version`）は 32。プロジェクトの CDK の CLI（`agentcore/cdk/node_modules/.bin/cdk`）は 2.1126.0。
+  - S3 バケットの暗号化は、この鍵を指定した `aws:kms` だった。
+  - `CDKToolkit` はハンズオンのスタックを削除しても残るため、鍵の料金（1 つあたり月 $1。15 の出典）がかかり続ける。
+- 原因: CDK の公式ドキュメントに、次の注記がある。
+  > Earlier versions of the bootstrap template created an AWS KMS key in each bootstrapped environment by default. To avoid charges for the KMS key, re-bootstrap these environments using `--no-bootstrap-customer-key`. The current default is no KMS key, which helps avoid these charges.
+- 出典: <https://docs.aws.amazon.com/cdk/v2/guide/bootstrapping-env.html>（Bootstrap template version history）
+- 試行 1（失敗）: `agentcore/cdk/` の中で `npx cdk bootstrap` を実行した。
+  ```bash
+  # agentcore/cdk/ で実行した。
+  npx cdk bootstrap "aws://${ACCOUNT_ID}/us-west-2" --no-bootstrap-customer-key --no-execute
+  ```
+  ```text
+  [Warning] Template validation found issues in your templates (reported as warnings).
+  WARNING Resources section must exist and be non-empty (CloudFormation Validate)
+     AgentCore-BoxHandsOn-default aws-cdk-lib.Stack
+  ```
+  プロジェクトの CDK のアプリの処理が動き、警告が出て終了した。変更セットは作られなかった。原因は調べていない。
+- 直した内容: CDK のアプリがないディレクトリに移り、CDK の CLI を絶対パスで実行した。
+- 試行 2（成功）: 先に `--no-execute` を付けて変更セットだけを作り、内容を確かめた。
+  ```bash
+  ACCOUNT_ID=$(aws sts get-caller-identity --query Account --output text)
+  CDK="$PWD/agentcore/cdk/node_modules/.bin/cdk"
+  cd "$(mktemp -d)"
+  # 変更セットを作るだけで、実行しない。
+  "$CDK" bootstrap "aws://${ACCOUNT_ID}/us-west-2" --no-bootstrap-customer-key --no-execute
+  ```
+  - テンプレートは、更新の前後で同じだった（差分は 0 行）。変わるのは、パラメータ `FileAssetsBucketKmsKeyId`（空から `AWS_MANAGED_KEY`）だけである。
+  - 変更セットの内容:
+
+    | 操作 | リソース | 内容 |
+    | --- | --- | --- |
+    | 削除 | `FileAssetsBucketEncryptionKey`（`AWS::KMS::Key`） | 鍵 |
+    | 削除 | `FileAssetsBucketEncryptionKeyAlias`（`AWS::KMS::Alias`） | 鍵の別名 |
+    | 変更 | `StagingBucket`（`AWS::S3::Bucket`） | `BucketEncryption` |
+    | 変更 | `FilePublishingRoleDefaultPolicy`（`AWS::IAM::Policy`） | `PolicyDocument`（鍵を使う権限の対象） |
+    | 変更 | `StagingBucketPolicy`、`DeploymentActionRole` | 参照先の属性の再評価。置き換えはない |
+
+- 操作: 同じコマンドを、`--no-execute` を外して実行した。
+  ```bash
+  "$CDK" bootstrap "aws://${ACCOUNT_ID}/us-west-2" --no-bootstrap-customer-key
+  ```
+  ```text
+   ⏳  Bootstrapping environment aws://123456789012/us-west-2...
+  Trusted accounts for deployment: (none)
+  Trusted accounts for lookup: (none)
+  Using default execution policy of 'arn:aws:iam::aws:policy/AdministratorAccess'. Pass '--cloudformation-execution-policies' to customize.
+  CDKToolkit: creating CloudFormation changeset...
+  CDKToolkit | 1/8 | UPDATE_COMPLETE         | AWS::S3::Bucket            | StagingBucket
+  CDKToolkit | 2/8 | UPDATE_COMPLETE         | AWS::IAM::Policy           | FilePublishingRoleDefaultPolicy
+  CDKToolkit | 4/8 | DELETE_COMPLETE         | AWS::KMS::Alias            | FileAssetsBucketEncryptionKeyAlias
+  CDKToolkit | 5/8 | DELETE_COMPLETE         | AWS::KMS::Key              | FileAssetsBucketEncryptionKey
+  CDKToolkit | 6/8 | UPDATE_COMPLETE         | AWS::CloudFormation::Stack | CDKToolkit
+   ✅  Environment aws://123456789012/us-west-2 bootstrapped.
+  ```
+  （進行中の行と時刻の列を省いた。）スタックの更新は 12:06:03Z に始まり、12:06:51Z に終わった（約 1 分）。
+- 結果:
+  - スタックの状態は `UPDATE_COMPLETE`。パラメータ `FileAssetsBucketKmsKeyId` と、出力 `FileAssetKeyArn` は `AWS_MANAGED_KEY` になった。
+  - スタックのリソースから、`AWS::KMS::Key` と `AWS::KMS::Alias` がなくなった（13 から 11 になった）。
+  - 鍵の状態は `PendingDeletion`。削除の予定日は 2027-01-19。削除待ちの鍵には料金がかからない。
+    > There is no charge for customer managed KMS keys that you manage and are scheduled for deletion.
+  - S3 バケットの暗号化は、鍵の指定がない `aws:kms`（AWS が管理する鍵）になった。
+  - ブートストラップのテンプレートの版は 32 のまま。
+- 追加の確認: S3 バケットには、11 のデプロイで置かれたファイル（接頭辞 `strands-box/`）が残っていた。外した鍵で暗号化されたままで、読み取れなかった。
+  ```bash
+  BUCKET="cdk-hnb659fds-assets-${ACCOUNT_ID}-${AWS_REGION}"
+  # KEY には、バケットの中のファイルのキーを 1 つ入れた。
+  aws s3api get-object --region "$AWS_REGION" --bucket "$BUCKET" --key "$KEY" "$(mktemp -d)/object"
+  ```
+  ```text
+  aws: [ERROR]: An error occurred (KMS.KMSInvalidStateException) when calling the GetObject operation: arn:aws:kms:us-west-2:123456789012:key/<鍵の ID> is pending deletion.
+  ```
+- 原因: 鍵を外しても、すでにあるファイルは暗号化し直されない。バケットの既定の暗号化が変わるのは、これからアップロードされるファイルである。
+- 直した内容: バケットの中が `strands-box/` のファイルだけで、削除マーカーが 0 件であることを確かめてから、全部の版を、版の ID を指定して削除した。CDK は同じ内容のファイルがバケットにあるとアップロードを省くため、読めないファイルが次のデプロイで使われないようにした。
+  ```bash
+  DELETE_LIST="$(mktemp)"
+  # 版の一覧から、削除の対象（キーと版の ID）を作る。
+  aws s3api list-object-versions --region "$AWS_REGION" --bucket "$BUCKET" --prefix strands-box/ \
+    --query '{Objects: Versions[].{Key: Key, VersionId: VersionId}}' --output json > "$DELETE_LIST"
+  # 一覧にある版を削除する。
+  aws s3api delete-objects --region "$AWS_REGION" --bucket "$BUCKET" --delete "file://${DELETE_LIST}"
+  # 残りを数える。
+  aws s3api list-object-versions --region "$AWS_REGION" --bucket "$BUCKET" \
+    --query '{Versions: length(Versions || `[]`), DeleteMarkers: length(DeleteMarkers || `[]`)}' --output json
+  ```
+  ```json
+  {
+      "Versions": 0,
+      "DeleteMarkers": 0
+  }
+  ```
+  `delete-objects` はエラーなく終了した。バケット、スタック、ECR のリポジトリは削除していない。
+- 残り:
+  - 鍵を外したあとの `agentcore deploy` は試していない。読めないファイルを残したまま再デプロイした場合の動作も試していない。
+- 最後の確認（`us-west-2`）: `AgentCore-BoxHandsOn-default` のスタック、AgentCore の Runtime・Gateway・Memory、CodeBuild のプロジェクト、`BoxHandsOn` を名前に含むロググループと Lambda 関数は 0 件。残っているものは、`CDKToolkit` のスタック（空の S3 バケット、イメージが 0 件の ECR のリポジトリ、`cdk-hnb659fds-` で始まる IAM ロール 5 つ、SSM のパラメータ）と、削除待ちの KMS キー（ECR 用と、`CDKToolkit` のもの）。
+- 出典（料金）: <https://aws.amazon.com/kms/pricing/>
+- こうした方がよい: CDK のブートストラップを伴うツールを使ったあとは、`CDKToolkit` のスタックに `AWS::KMS::Key` があるかを確かめる。
