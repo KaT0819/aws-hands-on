@@ -26,9 +26,9 @@ Strands Box はプレビューです。コマンドと機能は、一般提供�
 ## 前提
 
 - AWS アカウントと、`hands-on` という名前の AWS CLI のプロファイル
-- リージョン: Box のプロジェクトは、AgentCore Runtime のバージョン V2 で動きます。V2（ARM64）に対応しているリージョンは、2026-12-20 の時点で 21 あります（[対応リージョンの一覧](https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/agentcore-regions.html)）。このハンズオンでは、この中からオレゴン（`us-west-2`）を選びました。
+- リージョン: Box のプロジェクトは、AgentCore Runtime のバージョン V2 で動きます。V2（ARM64）に対応しているリージョンは 21 あります（[対応リージョンの一覧](https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/agentcore-regions.html)）。このハンズオンでは、この中からオレゴン（`us-west-2`）を選びました。
 - 実行環境: Apple シリコンの Mac（macOS 15 以上）か Linux の ARM64、Node.js 20.12 以上、Python 3.15、uv、Docker（または Podman、Finch）
-- Python の版: コンテナのベースイメージは `python:3.15-slim-trixie`、`requires-python` は `>=3.15`、テストは Python 3.15.3 で実行しています（log.md の 17）。2026-12-20 のデプロイの結果は、ベースイメージを変える前のイメージで得たものです。Python 3.15 のイメージは、実行する PC での実行（`agentcore dev`）までを確かめています
+- Python の版: コンテナのベースイメージは `python:3.15-slim-trixie`、`requires-python` は `>=3.15`、テストは Python 3.15.3 で実行しています（log.md の 17）。デプロイ先のコンテナが Python 3.15 で動いていることは、Runtime のログで確かめています（log.md の 11）
 - 必要な権限: AgentCore の API の呼び出しと、CDK のブートストラップのロールの引き受け。公式の「[Use the AgentCore CLI](https://docs.aws.amazon.com/bedrock-agentcore/latest/devguide/agentcore-get-started-cli.html)」を参照
 - モデル: `deepseek.v3.2`（DeepSeek V3.2。`us-west-2` のリージョン内推論で呼ぶ）。テンプレートの既定から変えています（手順 2 の「既定のモデルを変えた理由」）
 
@@ -113,7 +113,7 @@ cd BoxHandsOn
 
 エージェントが使うモデルは、テンプレートが生成する `app/agent/model/load.py` で決まります。テンプレートの既定は `global.anthropic.claude-sonnet-5-5` です。このハンズオンでは、次の 2 つの理由で `deepseek.v3.2` に変えました。
 
-- 検証の費用を抑えるため。100 万トークンあたりの単価（Standard、`us-west-2`）は、既定のモデルが入力 $2.00、出力 $10.00（グローバル）、DeepSeek V3.2 が入力 $0.62、出力 $1.85 です（2026-12-20 に AWS Price List API で確認。[Amazon Bedrock の料金](https://aws.amazon.com/bedrock/pricing/)）。
+- 検証の費用を抑えるため。100 万トークンあたりの単価（Standard、`us-west-2`）は、既定のモデルが入力 $2.00、出力 $10.00（グローバル）、DeepSeek V3.2 が入力 $0.62、出力 $1.85 です（AWS Price List API で確認。[Amazon Bedrock の料金](https://aws.amazon.com/bedrock/pricing/)）。
 - モデルの呼び出しをオレゴンの中で完結させるため。`global.` で始まる ID は、リクエストを複数のリージョンに振り分けるプロファイルです。`deepseek.v3.2` は、`us-west-2` のリージョン内推論で呼べます。
 
 モデルを変える場合は、`app/agent/model/load.py` と `agentcore/agentcore.json` の `modelId` を同じ値にします。AgentCore Runtime では、Box の Gateway が呼べるモデルが `modelId` の 1 つに限られます（log.md の 07、10）。
@@ -153,7 +153,7 @@ destinations = ["api.github.com"]
 ```bash
 # プロファイルから Gateway のターゲットを作り、CloudFormation のテンプレートを生成する。
 agentcore build
-# CDK のブートストラップ（未実施の場合）と、スタックの作成を行う。今回は約 10 分かかった。
+# CDK のブートストラップ（未実施の場合。`CDKToolkit` というスタックが作られる）と、スタックの作成を行う。今回は約 10 分かかった。
 agentcore deploy
 # デプロイされた Runtime、Memory、Gateway とターゲットを表示する。
 agentcore status
@@ -188,18 +188,18 @@ python3.15 -m venv .venv && .venv/bin/pip install -r requirements-dev.txt
 
 ## 結果
 
-2026-12-20 に `us-west-2` で実行した結果です。出力の全体は [log.md](log.md) にあります。
+`us-west-2` で実行した結果です。出力の全体は [log.md](log.md) にあります。
 
 | 段階 | 結果 |
 | --- | --- |
 | 実行する PC での拒否（手順 3） | 成功。`fetch_site` が `URLError: urlopen error Tunnel connection failed: 403 Forbidden` を返した |
 | 許可後の成功（手順 4） | 成功。`https://api.github.com/zen` の 1 行（`Keep it logically awesome.`）が返った |
-| デプロイ（手順 5） | 成功。1 回目の実行で完了した |
-| デプロイ先の呼び出し（手順 6） | 成功。`github` は 1 行（`Responsive is better than fast.`）が返り、`example` は `Tunnel connection failed: 403 Forbidden` で失敗した |
+| デプロイ（手順 5） | 成功。やり直しなしで完了した |
+| デプロイ先の呼び出し（手順 6） | 成功。`github` は 1 行（`Non-blocking is better than blocking.`）が返り、`example` は `Tunnel connection failed: 403 Forbidden` で失敗した |
 | アクセス拒否のログ（手順 7） | 成功。`example.com:443` への `net:connect` が、規則 `<default-deny>`、原因 `no_match` で `deny` と記録されていた |
-| 片付け | 成功。スタックと 3 つのロググループを削除した |
+| 片付け | 成功。スタックと 3 つのロググループを削除し、`CDKToolkit` のスタックから KMS の鍵を外した |
 
-手順 3〜7 の結果は、`actorId` の検査（log.md の 16）を足す前のコードのものです。検査を足したあとのコードは、実行する PC（`agentcore dev`）での呼び出しだけを確かめています。
+手順 3 と 4 の出力と画像は、`actorId` の検査（log.md の 16）を足す前のコードのものです。手順 5〜7 は、検査を足したあとのコードの結果です。
 
 実行する PC での拒否（手順 3）。下半分は、コンテナの中で `box runs history` を実行して読んだ、Box の判定の記録です（log.md の 08）。
 
@@ -223,11 +223,12 @@ python3.15 -m venv .venv && .venv/bin/pip install -r requirements-dev.txt
 - `agentcore build` は、`modelId` のモデルだけを許可する IAM ポリシー（`agentcore/box-bedrock-policy.json`）を生成した。
 - AgentCore Memory の呼び出しも、Box が 1 件ずつ判定していた（log.md の 13）。
 - DeepSeek V3.2 の応答の本文に、`<｜DSML｜function_calls` という文字列が含まれた。ツールの呼び出し自体は行われた。原因は調べていない。
-- デプロイ先の応答の中で、モデルは拒否の理由を「the server denied access」と説明した。この説明は正しくない。拒否したのは Box である。拒否の理由は、モデルの説明ではなく、ログで確かめる必要がある。
+- 最初のデプロイで作られる `CDKToolkit` のスタックに、KMS の鍵が含まれていた。ハンズオンのスタックを削除しても残り、料金がかかり続けるため、片付けの最後に鍵を外した（「片付け」の「`CDKToolkit` の鍵を外す」）。
+- デプロイ先の応答の中で、モデルは拒否の理由を「the server understood the request but refused to authorize it」と説明した。この説明は正しくない。拒否したのは Box である。拒否の理由は、モデルの説明ではなく、ログで確かめる必要がある。
 
 ## 費用
 
-料金は 2026-12-20 に [Amazon Bedrock AgentCore Pricing](https://aws.amazon.com/bedrock/agentcore/pricing/) で確かめました。
+料金は [Amazon Bedrock AgentCore Pricing](https://aws.amazon.com/bedrock/agentcore/pricing/) で確かめました。
 
 | 対象 | 課金の単位 |
 | --- | --- |
@@ -237,8 +238,9 @@ python3.15 -m venv .venv && .venv/bin/pip install -r requirements-dev.txt
 | Observability | CloudWatch の料金に従う |
 
 - 見込み（実行の前）: 約 $0.5 未満（log.md の 02）。
-- 実績の見積もり: $0.1 未満（log.md の 15）。呼び出しの回数と時間から計算した値で、請求の画面では確かめていません。CodeBuild、ECR、KMS、Lambda の単価は確かめていません。
-- 削除待ちの KMS キーと、`CDKToolkit` のスタック（S3 バケット、ECR のリポジトリ）が残ります。
+- 実績の見積もり: $0.1 未満（log.md の 15）。呼び出しの回数と時間から計算した値で、請求の画面では確かめていません。CodeBuild、ECR、Lambda の単価は確かめていません。
+- KMS のカスタマー管理の鍵（利用者のアカウントに作られ、利用者が管理する鍵）は、1 つあたり月 $1 です（時間単位で按分。[AWS KMS の料金](https://aws.amazon.com/kms/pricing/)）。デプロイで 2 つ作られます。ハンズオンのスタックの鍵は、スタックの削除で削除待ちになります。`CDKToolkit` のスタックの鍵は、片付けの最後の手順で外します。削除待ちの鍵には料金がかかりません。
+- 片付けのあとに、`CDKToolkit` のスタック（S3 バケット、ECR のリポジトリ、IAM ロール）が残ります。
 
 ## 片付け
 
@@ -276,8 +278,53 @@ aws logs delete-log-group --region "$AWS_REGION" --log-group-name "/aws/codebuil
 
 - 手順 2 は `agentcore/agentcore.json` を書き換えます。リポジトリの状態に戻す場合は、`git checkout -- agentcore/` を実行します（`agentcore/aws-targets.json` も `[]` に戻ります）。
 - ECR のリポジトリの KMS キーは、削除待ち（Pending deletion）の状態で残り、30 日後に AWS KMS が削除します。
-- `CDKToolkit` のスタックは、ほかの CDK のデプロイでも使われるため、この手順では削除しません。
-- 今回の実行での削除の結果と、残ったものの一覧は、log.md の 14 にあります。
+- 今回の実行での削除の結果と、残ったものの一覧は、log.md の 14 と 18 にあります。
+
+### `CDKToolkit` の鍵を外す
+
+AgentCore CLI は、AWS CDK（コードから CloudFormation のスタックを作るツール）を使ってデプロイします。CDK は、最初のデプロイの前に、デプロイに使う S3 バケットや IAM ロールをリージョンごとに 1 回だけ用意します。この準備をブートストラップと呼び、`CDKToolkit` という名前のスタックが作られます。
+
+今回の `CDKToolkit` には、S3 バケットの暗号化に使う KMS のカスタマー管理の鍵が含まれていました。`CDKToolkit` は、ハンズオンのスタックを削除しても残ります。鍵も残り、月 $1 の料金がかかり続けます。
+
+CDK の公式ドキュメントには、次の注記があります（[Bootstrap template version history](https://docs.aws.amazon.com/cdk/v2/guide/bootstrapping-env.html)）。
+
+> Earlier versions of the bootstrap template created an AWS KMS key in each bootstrapped environment by default. To avoid charges for the KMS key, re-bootstrap these environments using `--no-bootstrap-customer-key`. The current default is no KMS key, which helps avoid these charges.
+
+この注記のとおりに、ハンズオンのスタックを削除したあとで、鍵を作らない設定でブートストラップをやり直しました。
+
+```bash
+# 7. CDKToolkit のスタックから、KMS の鍵を外す。BoxHandsOn/ で実行する。
+# アカウント ID を取得する。
+ACCOUNT_ID=$(aws sts get-caller-identity --query Account --output text)
+# プロジェクトの依存に入っている CDK の CLI の場所。
+CDK="$PWD/agentcore/cdk/node_modules/.bin/cdk"
+# CDK のアプリがないディレクトリで実行する（プロジェクトの中で実行すると、プロジェクトのアプリの処理が先に動く）。
+(cd "$(mktemp -d)" && "$CDK" bootstrap "aws://${ACCOUNT_ID}/${AWS_REGION}" --no-bootstrap-customer-key)
+
+# 8. 鍵が外れたことを確かめる。AWS_MANAGED_KEY と表示される。
+aws cloudformation describe-stacks --region "$AWS_REGION" --stack-name CDKToolkit \
+  --query 'Stacks[0].Parameters[?ParameterKey==`FileAssetsBucketKmsKeyId`].ParameterValue' --output text
+
+# 9. 鍵を外す前にアップロードされたファイルを、版ごとに一覧にする（バケットはバージョニングが有効なため）。
+BUCKET="cdk-hnb659fds-assets-${ACCOUNT_ID}-${AWS_REGION}"
+DELETE_LIST="$(mktemp)"
+aws s3api list-object-versions --region "$AWS_REGION" --bucket "$BUCKET" --prefix strands-box/ \
+  --query '{Objects: Versions[].{Key: Key, VersionId: VersionId}}' --output json > "$DELETE_LIST"
+# 一覧の中身（キーと版の ID）を確かめる。
+cat "$DELETE_LIST"
+
+# 10. 一覧にあるファイルの版を削除する。取り消せない。
+aws s3api delete-objects --region "$AWS_REGION" --bucket "$BUCKET" --delete "file://${DELETE_LIST}"
+
+# 11. 版と削除マーカーが残っていないことを確かめる。どちらも 0 と表示される。
+aws s3api list-object-versions --region "$AWS_REGION" --bucket "$BUCKET" \
+  --query '{Versions: length(Versions || `[]`), DeleteMarkers: length(DeleteMarkers || `[]`)}' --output json
+```
+
+- 今回は約 1 分で終わりました。スタックの更新で、鍵と鍵の別名（`alias/cdk-hnb659fds-assets-key`）が削除され、鍵は削除待ちになりました。S3 バケットの暗号化は、AWS が管理する鍵（`aws:kms`、鍵の指定なし）に変わりました（log.md の 18）。
+- 同じアカウントとリージョンで、ほかに CDK を使っている場合は、`CDKToolkit` を共有しています。実行の前に、鍵を外してよいかを確かめてください。
+- 手順 9〜11 は、鍵を外す前にデプロイでアップロードされたファイル（接頭辞 `strands-box/`）を削除します。これらのファイルは、外した鍵で暗号化されたままです。鍵が削除待ちになると読めなくなり、`get-object` は `KMS.KMSInvalidStateException` で失敗しました。CDK は、同じ内容のファイルがバケットにあるとアップロードを省きます。読めないファイルが次のデプロイで使われないように、削除しました。
+- 鍵を外したあとの `agentcore deploy` は、試していません。読めないファイルを残したまま再デプロイした場合の動作も、試していません。
 
 ## 参考資料
 
