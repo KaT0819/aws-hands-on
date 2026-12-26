@@ -1,0 +1,100 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1620 960" width="1620" height="960" role="img" aria-labelledby="t d" font-family="'Hiragino Sans','Hiragino Kaku Gothic ProN','Noto Sans JP','Noto Sans CJK JP','Yu Gothic','Meiryo',sans-serif">
+<title id="t">AgentCore の時系列ポリシーで、保険金の支払いのツールを制御する構成</title>
+<desc id="d">実行する PC から、SigV4 で署名した要求を us-west-2 の AgentCore Gateway に送る。Gateway は、要求ごとにポリシーエンジンで判定する。ポリシーエンジンは、セッションの履歴を見て、承認済みの請求への支払いを許可し、承認のない支払いと、同じ承認での 2 回目の支払いを拒否する。許可された要求だけが Lambda のツールを実行する。</desc>
+<defs>
+<marker id="ag" markerWidth="10" markerHeight="10" refX="9" refY="5" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#1a7f37"/></marker>
+<marker id="an" markerWidth="10" markerHeight="10" refX="9" refY="5" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#57606a"/></marker>
+</defs>
+<rect x="0" y="0" width="1620" height="960" fill="#ffffff"/>
+<text x="40" y="52" font-size="24" font-weight="bold" fill="#1f2328" text-anchor="start">AgentCore の時系列ポリシーで、保険金の支払いのツールを制御する構成（ハンズオン 004）</text>
+<rect x="40" y="90" width="360" height="790" rx="10" fill="#f6f8fa" stroke="#57606a" stroke-width="2"/>
+<text x="60" y="125" font-size="20" font-weight="bold" fill="#1f2328" text-anchor="start">実行する PC</text>
+<rect x="65" y="150" width="310" height="150" rx="10" fill="#ffffff" stroke="#57606a" stroke-width="2"/>
+<text x="85" y="188" font-size="18" font-weight="bold" fill="#1f2328" text-anchor="start">Terraform</text>
+<text x="85" y="216" font-size="14" font-weight="normal" fill="#1f2328" text-anchor="start">aws プロバイダー: Gateway、Lambda など</text>
+<text x="85" y="239" font-size="14" font-weight="normal" fill="#1f2328" text-anchor="start">awscc プロバイダー: 時系列ポリシー</text>
+<text x="85" y="274" font-size="14" font-weight="normal" fill="#57606a" text-anchor="start">apply・destroy</text>
+<rect x="65" y="400" width="310" height="260" rx="10" fill="#ffffff" stroke="#57606a" stroke-width="2"/>
+<text x="85" y="438" font-size="18" font-weight="bold" fill="#1f2328" text-anchor="start">run_scenarios.py</text>
+<text x="85" y="466" font-size="14" font-weight="normal" fill="#1f2328" text-anchor="start">Python 3.15、boto3（SigV4 の署名）</text>
+<text x="85" y="500" font-size="14" font-weight="normal" fill="#1f2328" text-anchor="start">MCP の tools/call を、決めた順に送る</text>
+<text x="85" y="534" font-size="13" font-weight="normal" fill="#1f2328" text-anchor="start">ヘッダーでセッション ID を渡す:</text>
+<text x="85" y="557" font-size="13" font-weight="normal" fill="#0550ae" text-anchor="start">x-amzn-bedrock-agentcore-</text>
+<text x="85" y="577" font-size="13" font-weight="normal" fill="#0550ae" text-anchor="start">policy-session-id: &lt;UUID&gt;</text>
+<text x="85" y="612" font-size="13" font-weight="normal" fill="#1f2328" text-anchor="start">応答を ALLOW・DENY・ERROR に分類し、</text>
+<text x="85" y="632" font-size="13" font-weight="normal" fill="#1f2328" text-anchor="start">見込みと照合する</text>
+<rect x="460" y="90" width="1120" height="790" rx="10" fill="#fff8f0" stroke="#d4730b" stroke-width="2"/>
+<text x="480" y="125" font-size="20" font-weight="bold" fill="#1f2328" text-anchor="start">AWS（us-west-2 オレゴン）</text>
+<rect x="490" y="400" width="330" height="260" rx="10" fill="#ffffff" stroke="#57606a" stroke-width="2"/>
+<text x="510" y="438" font-size="18" font-weight="bold" fill="#1f2328" text-anchor="start">AgentCore Gateway</text>
+<text x="510" y="464" font-size="14" font-weight="normal" fill="#1f2328" text-anchor="start">受信の認証: AWS_IAM（SigV4）</text>
+<text x="510" y="487" font-size="14" font-weight="normal" fill="#1f2328" text-anchor="start">ターゲット: InsuranceAPI</text>
+<rect x="510" y="505" width="290" height="55" rx="6" fill="#f6f8fa" stroke="#57606a" stroke-width="1.5"/>
+<text x="655" y="527" font-size="12" font-weight="normal" fill="#1f2328" text-anchor="middle">ツール（承認）</text>
+<text x="655" y="547" font-size="14" font-weight="bold" fill="#1f2328" text-anchor="middle">approve_claim</text>
+<rect x="510" y="580" width="290" height="55" rx="6" fill="#f6f8fa" stroke="#57606a" stroke-width="1.5"/>
+<text x="655" y="602" font-size="12" font-weight="normal" fill="#1f2328" text-anchor="middle">ツール（支払い）</text>
+<text x="655" y="622" font-size="14" font-weight="bold" fill="#1f2328" text-anchor="middle">disburse_payment</text>
+<rect x="900" y="150" width="650" height="440" rx="10" fill="#ffffff" stroke="#57606a" stroke-width="2"/>
+<text x="920" y="188" font-size="18" font-weight="bold" fill="#1f2328" text-anchor="start">Policy in AgentCore（ポリシーエンジン、ENFORCE）</text>
+<text x="920" y="212" font-size="13" font-weight="normal" fill="#1f2328" text-anchor="start">要求ごとに、4 つのポリシーとセッションの履歴から、許可と拒否を決める</text>
+<rect x="920" y="230" width="300" height="95" rx="8" fill="#dafbe1" stroke="#1a7f37" stroke-width="2"/>
+<text x="935" y="256" font-size="14" font-weight="bold" fill="#1f2328" text-anchor="start">permit_approve_claim（Cedar）</text>
+<text x="935" y="280" font-size="13" font-weight="normal" fill="#1f2328" text-anchor="start">承認のツールを許可する</text>
+<text x="935" y="302" font-size="12" font-weight="normal" fill="#1f2328" text-anchor="start">（承認を履歴に記録するために必要）</text>
+<rect x="1235" y="230" width="300" height="95" rx="8" fill="#ffebe9" stroke="#cf222e" stroke-width="2"/>
+<text x="1250" y="256" font-size="14" font-weight="bold" fill="#1f2328" text-anchor="start">forbid_disburse_over_limit（Cedar）</text>
+<text x="1250" y="280" font-size="13" font-weight="normal" fill="#1f2328" text-anchor="start">上限を超える金額の支払いを拒否する</text>
+<text x="1250" y="302" font-size="12" font-weight="normal" fill="#1f2328" text-anchor="start">（要求 1 件の入力だけで判定）</text>
+<rect x="920" y="340" width="300" height="115" rx="8" fill="#dafbe1" stroke="#1a7f37" stroke-width="2"/>
+<text x="935" y="366" font-size="14" font-weight="bold" fill="#1f2328" text-anchor="start">permit_disburse_approved_claim</text>
+<text x="935" y="388" font-size="13" font-weight="bold" fill="#1f2328" text-anchor="start">（時系列）</text>
+<text x="935" y="412" font-size="13" font-weight="normal" fill="#1f2328" text-anchor="start">同じ請求の承認が、1 時間以内に</text>
+<text x="935" y="432" font-size="13" font-weight="normal" fill="#1f2328" text-anchor="start">完了している場合だけ、支払いを許可する</text>
+<rect x="1235" y="340" width="300" height="115" rx="8" fill="#ffebe9" stroke="#cf222e" stroke-width="2"/>
+<text x="1250" y="366" font-size="14" font-weight="bold" fill="#1f2328" text-anchor="start">forbid_disburse_after_payout</text>
+<text x="1250" y="388" font-size="13" font-weight="bold" fill="#1f2328" text-anchor="start">（時系列）</text>
+<text x="1250" y="412" font-size="13" font-weight="normal" fill="#1f2328" text-anchor="start">支払いの完了のあと、承認し直すまで、</text>
+<text x="1250" y="432" font-size="13" font-weight="normal" fill="#1f2328" text-anchor="start">同じ請求への次の支払いを拒否する</text>
+<rect x="920" y="472" width="615" height="100" rx="8" fill="#ddf4ff" stroke="#0969da" stroke-width="2" stroke-dasharray="6 4"/>
+<text x="935" y="500" font-size="14" font-weight="bold" fill="#1f2328" text-anchor="start">セッションの履歴（セッション ID と呼び出し元ごと）</text>
+<text x="935" y="524" font-size="13" font-weight="normal" fill="#1f2328" text-anchor="start">request: 判定したすべての要求　response: 許可されて完了したツールの入力と出力</text>
+<text x="935" y="548" font-size="13" font-weight="normal" fill="#1f2328" text-anchor="start">error: 拒否された要求、失敗したツール</text>
+<rect x="490" y="740" width="330" height="110" rx="10" fill="#ffffff" stroke="#57606a" stroke-width="2"/>
+<text x="655" y="778" font-size="16" font-weight="bold" fill="#1f2328" text-anchor="middle">AWS Lambda（ツールの模擬）</text>
+<text x="655" y="804" font-size="14" font-weight="normal" fill="#1f2328" text-anchor="middle">Python 3.15、ARM64</text>
+<text x="655" y="827" font-size="14" font-weight="normal" fill="#1f2328" text-anchor="middle">入力を確かめて、出力を返す</text>
+<rect x="900" y="740" width="650" height="110" rx="10" fill="#ffffff" stroke="#57606a" stroke-width="2"/>
+<text x="1225" y="778" font-size="16" font-weight="bold" fill="#1f2328" text-anchor="middle">Amazon CloudWatch</text>
+<text x="1225" y="804" font-size="14" font-weight="normal" fill="#1f2328" text-anchor="middle">メトリクス: AllowDecisions、DenyDecisions、TemporalLatency</text>
+<text x="1225" y="827" font-size="14" font-weight="normal" fill="#1f2328" text-anchor="middle">ログ: Lambda のロググループ（保持 1 日）</text>
+<polyline points="375,225 458,225" fill="none" stroke="#57606a" stroke-width="2.5" marker-end="url(#an)"/>
+<text x="417" y="214" font-size="13" font-weight="normal" fill="#57606a" text-anchor="middle">構築</text>
+<polyline points="375,530 488,530" fill="none" stroke="#57606a" stroke-width="2.5" marker-end="url(#an)"/>
+<text x="429" y="516" font-size="12" font-weight="normal" fill="#57606a" text-anchor="middle">tools/call</text>
+<text x="429" y="554" font-size="12" font-weight="normal" fill="#57606a" text-anchor="middle">（SigV4）</text>
+<polyline points="655,400 655,300 898,300" fill="none" stroke="#57606a" stroke-width="2.5" marker-end="url(#an)"/>
+<text x="667" y="290" font-size="13" font-weight="normal" fill="#57606a" text-anchor="start">要求ごとに判定を求める</text>
+<polyline points="600,660 600,738" fill="none" stroke="#1a7f37" stroke-width="2.5" marker-end="url(#ag)"/>
+<text x="588" y="690" font-size="14" font-weight="bold" fill="#1a7f37" text-anchor="end">許可</text>
+<text x="588" y="710" font-size="12" font-weight="normal" fill="#1a7f37" text-anchor="end">ツールを実行</text>
+<polyline points="720,660 720,738" fill="none" stroke="#cf222e" stroke-width="2.5" stroke-dasharray="8 6"/>
+<circle cx="720" cy="700" r="13" fill="#ffffff" stroke="#cf222e" stroke-width="2.5"/><path d="M714,694 L726,706 M726,694 L714,706" stroke="#cf222e" stroke-width="3"/>
+<text x="742" y="690" font-size="14" font-weight="bold" fill="#cf222e" text-anchor="start">拒否</text>
+<text x="742" y="710" font-size="12" font-weight="normal" fill="#cf222e" text-anchor="start">ツールを実行しない</text>
+<polyline points="1225,590 1225,738" fill="none" stroke="#57606a" stroke-width="2.5" marker-end="url(#an)"/>
+<text x="1237" y="670" font-size="13" font-weight="normal" fill="#57606a" text-anchor="start">判定の件数と時間</text>
+<polyline points="820,795 898,795" fill="none" stroke="#57606a" stroke-width="2.5" marker-end="url(#an)"/>
+<text x="859" y="785" font-size="13" font-weight="normal" fill="#57606a" text-anchor="middle">ログ</text>
+<polyline points="60,925 120,925" fill="none" stroke="#1a7f37" stroke-width="2.5" marker-end="url(#ag)"/>
+<text x="132" y="930" font-size="14" font-weight="normal" fill="#1f2328" text-anchor="start">許可された要求</text>
+<polyline points="290,925 350,925" fill="none" stroke="#cf222e" stroke-width="2.5" stroke-dasharray="8 6"/>
+<circle cx="320" cy="925" r="13" fill="#ffffff" stroke="#cf222e" stroke-width="2.5"/><path d="M314,919 L326,931 M326,919 L314,931" stroke="#cf222e" stroke-width="3"/>
+<text x="362" y="930" font-size="14" font-weight="normal" fill="#1f2328" text-anchor="start">拒否された要求</text>
+<polyline points="520,925 580,925" fill="none" stroke="#57606a" stroke-width="2.5" marker-end="url(#an)"/>
+<text x="592" y="930" font-size="14" font-weight="normal" fill="#1f2328" text-anchor="start">構築、呼び出し、判定、ログとメトリクスの流れ</text>
+<rect x="960" y="912" width="26" height="26" rx="4" fill="#dafbe1" stroke="#1a7f37" stroke-width="2"/>
+<text x="996" y="930" font-size="14" font-weight="normal" fill="#1f2328" text-anchor="start">permit のポリシー</text>
+<rect x="1160" y="912" width="26" height="26" rx="4" fill="#ffebe9" stroke="#cf222e" stroke-width="2"/>
+<text x="1196" y="930" font-size="14" font-weight="normal" fill="#1f2328" text-anchor="start">forbid のポリシー</text>
+</svg>

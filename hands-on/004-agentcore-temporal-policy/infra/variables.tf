@@ -1,0 +1,46 @@
+# リージョン。時系列ポリシーに対応しているリージョンを指定する。
+variable "region" {
+  description = "リソースを作るリージョン"
+  type        = string
+  default     = "us-west-2"
+}
+
+# リソース名の接頭辞。英小文字と数字で書く（Gateway の名前と、ポリシーエンジンの名前の両方に使うため）。
+variable "name_prefix" {
+  description = "リソース名の接頭辞"
+  type        = string
+  default     = "handson004"
+
+  validation {
+    condition     = can(regex("^[a-z][a-z0-9]{2,19}$", var.name_prefix))
+    error_message = "name_prefix は、英小文字で始まる 3〜20 文字の英小文字と数字にしてください。"
+  }
+}
+
+# 承認を必須にする時系列ポリシーが、さかのぼって履歴を見る時間。
+variable "approval_window" {
+  description = "承認が有効な時間（Dogwood の within に書く値。例: 1h、5m）"
+  type        = string
+  default     = "1h"
+
+  validation {
+    condition     = can(regex("^[0-9]+[smhd]$", var.approval_window))
+    error_message = "approval_window は、整数と単位（s、m、h、d）で書いてください。上限は 24 時間です。"
+  }
+}
+
+# 「1 回の承認で支払いは 1 回」の forbid を作るかどうか。
+# false で適用すると、請求の一致の permit だけが残り、2 回目の支払いが許可される。
+# 拒否がどのポリシーによるものかを、この切り替えで切り分ける。
+variable "enable_one_time_forbid" {
+  description = "同じ承認での 2 回目の支払いを拒否する時系列ポリシーを作るか"
+  type        = bool
+  default     = true
+}
+
+# 要求 1 件だけを見る Cedar のポリシーで拒否する、1 回の支払いの上限（セント）。
+variable "disburse_limit_cents" {
+  description = "1 回の支払いの上限（セント）。これを超える支払いは Cedar の forbid で拒否する"
+  type        = number
+  default     = 100000
+}

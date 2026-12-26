@@ -1,0 +1,10 @@
+// 1 回の支払いの上限を超える要求を拒否する。
+// 要求 1 件の入力だけで判定できるため、時系列の条件を使わない（従来の Cedar のポリシー）。
+forbid (
+  principal,
+  action == AgentCore::Action::"${target_name}___disburse_payment",
+  resource == AgentCore::Gateway::"${gateway_arn}"
+)
+when {
+  context.input.amountCents > ${limit_cents}
+};

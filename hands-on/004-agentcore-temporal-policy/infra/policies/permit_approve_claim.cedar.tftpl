@@ -1,0 +1,7 @@
+// 承認のツールを許可する。
+// 拒否された要求は response イベントとして記録されないため、前提になる操作にも permit が必要になる。
+permit (
+  principal,
+  action == AgentCore::Action::"${target_name}___approve_claim",
+  resource == AgentCore::Gateway::"${gateway_arn}"
+);
