@@ -1,0 +1,16 @@
+# このハンズオンの Python の環境（uv で管理する）と、pytest の設定。
+[project]
+name = "agentcore-temporal-policy-hands-on"
+version = "0.1.0"
+description = "AgentCore の時系列ポリシーを、Gateway のツール呼び出しで確かめるハンズオン"
+requires-python = ">=3.15"
+# boto3 は、SigV4 の署名と認証情報の読み込みに使う。
+dependencies = ["boto3"]
+
+[dependency-groups]
+# テストは AWS を呼ばないため、pytest だけで動く。
+dev = ["pytest>=8,<10"]
+
+[tool.pytest.ini_options]
+# テストを探す場所。.venv と infra/.terraform を探さないようにする。
+testpaths = ["tests"]

@@ -8,6 +8,7 @@ AWS の新しいサービスと機能を、実際に動かして確かめるた�
 | --- | --- | --- | --- |
 | 001 | [Amazon Ergo を Amazon Bedrock で呼び、近い価格帯のモデルと比べる](hands-on/001-amazon-ergo-bedrock/) | Amazon Bedrock、Amazon Ergo-1.0 | Ergo の実行結果は未掲載。比較対象は確認済み |
 | 002 | [Strands Box でエージェントをサンドボックスの中で動かす](hands-on/002-strands-box-agentcore/) | Amazon Bedrock AgentCore、Strands Box（プレビュー） | 確認済み（ローカル実行での拒否、許可後の成功、デプロイ先の成功と拒否、拒否のログ）。リソースは削除済み |
+| 004 | [AgentCore の時系列ポリシーで、操作の履歴に基づいて許可と拒否を決める](hands-on/004-agentcore-temporal-policy/) | Amazon Bedrock AgentCore（Gateway、Policy） | 確認済み（承認の前の支払いの拒否、承認のあとの許可、別の請求と 2 回目の支払いの拒否、セッション ID を変えた場合の拒否）。リソースは削除済み |
 
 ## 構成
 

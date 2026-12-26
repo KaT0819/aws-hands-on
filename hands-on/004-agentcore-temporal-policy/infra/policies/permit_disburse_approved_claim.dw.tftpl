@@ -1,0 +1,14 @@
+// 同じセッションで、同じ請求が承認されている場合だけ、支払いを許可する。
+// 承認のツールが返した出力（output.claimId、output.approved）を、今回の要求の claimId と照合する。
+permit (
+  principal,
+  action == AgentCore::Action::"${target_name}___disburse_payment",
+  resource == AgentCore::Gateway::"${gateway_arn}"
+)
+when temporal {
+  formerly within ${window} AgentCore::Action::"${target_name}___approve_claim"::response{
+    eventResource: resource,
+    output.claimId: context.input.claimId,
+    output.approved: true
+  }
+};
