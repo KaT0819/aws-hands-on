@@ -1,0 +1,16 @@
+# コンテナに入れるエージェントの依存。uv が uv.lock に版を固定する。
+[project]
+name = "agent-identity-hands-on"
+version = "0.1.0"
+description = "IAM のエージェント ID を確かめるための、S3 を読むだけのエージェント"
+requires-python = ">=3.15"
+dependencies = [
+    # AgentCore SDK。エージェントの ID の付いた認証情報を取得する。
+    "bedrock-agentcore>=1.30.0,<2.0.0",
+    # AWS SDK。
+    "boto3>=1.45.8",
+]
+
+[tool.uv]
+# アプリとして動かすだけなので、このディレクトリ自体はパッケージとして入れない。
+package = false

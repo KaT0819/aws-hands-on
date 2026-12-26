@@ -1,0 +1,96 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1620 960" width="1620" height="960" role="img" aria-labelledby="t d" font-family="'Hiragino Sans','Hiragino Kaku Gothic ProN','Noto Sans JP','Noto Sans CJK JP','Yu Gothic','Meiryo',sans-serif">
+<title id="t">IAM のエージェント ID で、同じ実行ロールの AgentCore Runtime を見分ける構成</title>
+<desc id="d">実行する PC から us-west-2 に、Terraform と Python のスクリプトでリソースを作る。AgentCore Runtime A と B は同じ実行ロールを使う。S3 のバケットポリシーは、Runtime A の ID が付いた呼び出しだけを許可する。Runtime A の ID 付きの読み取りは許可され、Runtime A の ID なしの読み取りと、Runtime B の読み取りは拒否される。AWS STS がセッションに ID を付け、AWS CloudTrail が AssumeRole のイベントに識別子を記録する。</desc>
+<defs>
+<marker id="ag" markerWidth="10" markerHeight="10" refX="9" refY="5" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#1a7f37"/></marker>
+<marker id="an" markerWidth="10" markerHeight="10" refX="9" refY="5" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#57606a"/></marker>
+</defs>
+<rect x="0" y="0" width="1620" height="960" fill="#ffffff"/>
+<text x="40" y="52" font-size="24" font-weight="bold" fill="#1f2328" text-anchor="start">IAM のエージェント ID で、同じ実行ロールの Runtime を見分ける構成（ハンズオン 003）</text>
+<rect x="40" y="90" width="360" height="790" rx="10" fill="#f6f8fa" stroke="#57606a" stroke-width="2"/>
+<text x="60" y="125" font-size="20" font-weight="bold" fill="#1f2328" text-anchor="start">実行する PC</text>
+<rect x="65" y="150" width="310" height="120" rx="10" fill="#ffffff" stroke="#57606a" stroke-width="2"/>
+<text x="85" y="188" font-size="18" font-weight="bold" fill="#1f2328" text-anchor="start">Terraform</text>
+<text x="85" y="216" font-size="14" font-weight="normal" fill="#1f2328" text-anchor="start">S3 バケット、ECR リポジトリ、</text>
+<text x="85" y="239" font-size="14" font-weight="normal" fill="#1f2328" text-anchor="start">実行ロール、バケットポリシー</text>
+<rect x="65" y="310" width="310" height="95" rx="10" fill="#ffffff" stroke="#57606a" stroke-width="2"/>
+<text x="85" y="348" font-size="18" font-weight="bold" fill="#1f2328" text-anchor="start">Docker</text>
+<text x="85" y="376" font-size="14" font-weight="normal" fill="#1f2328" text-anchor="start">ARM64 のイメージをビルドして push</text>
+<rect x="65" y="445" width="310" height="230" rx="10" fill="#ffffff" stroke="#57606a" stroke-width="2"/>
+<text x="85" y="483" font-size="18" font-weight="bold" fill="#1f2328" text-anchor="start">Python（boto3）のスクリプト</text>
+<text x="85" y="518" font-size="14" font-weight="normal" fill="#0550ae" text-anchor="start">identity.py</text>
+<text x="85" y="540" font-size="13" font-weight="normal" fill="#1f2328" text-anchor="start">プロバイダーとテンプレートの作成</text>
+<text x="85" y="570" font-size="14" font-weight="normal" fill="#0550ae" text-anchor="start">runtimes.py</text>
+<text x="85" y="592" font-size="13" font-weight="normal" fill="#1f2328" text-anchor="start">Runtime A と B の作成</text>
+<text x="85" y="622" font-size="14" font-weight="normal" fill="#0550ae" text-anchor="start">invoke.py、cloudtrail.py</text>
+<text x="85" y="644" font-size="13" font-weight="normal" fill="#1f2328" text-anchor="start">呼び出しと、イベント履歴の検索</text>
+<rect x="460" y="90" width="1120" height="790" rx="10" fill="#fff8f0" stroke="#d4730b" stroke-width="2"/>
+<text x="480" y="125" font-size="20" font-weight="bold" fill="#1f2328" text-anchor="start">AWS（us-west-2 オレゴン）</text>
+<rect x="490" y="145" width="200" height="105" rx="10" fill="#ffffff" stroke="#57606a" stroke-width="2"/>
+<text x="590" y="190" font-size="16" font-weight="bold" fill="#1f2328" text-anchor="middle">Amazon ECR</text>
+<text x="590" y="217" font-size="14" font-weight="normal" fill="#1f2328" text-anchor="middle">コンテナイメージ</text>
+<rect x="730" y="145" width="330" height="105" rx="10" fill="#ffffff" stroke="#57606a" stroke-width="2"/>
+<text x="895" y="178" font-size="16" font-weight="bold" fill="#1f2328" text-anchor="middle">IAM のエージェント ID（プレビュー）</text>
+<text x="895" y="206" font-size="14" font-weight="normal" fill="#1f2328" text-anchor="middle">ワークロード ID プロバイダー（発行元）</text>
+<text x="895" y="230" font-size="14" font-weight="normal" fill="#1f2328" text-anchor="middle">ワークロード ID テンプレート（識別子の形式）</text>
+<rect x="1100" y="145" width="200" height="105" rx="10" fill="#ffffff" stroke="#57606a" stroke-width="2"/>
+<text x="1200" y="190" font-size="16" font-weight="bold" fill="#1f2328" text-anchor="middle">AWS STS</text>
+<text x="1200" y="217" font-size="14" font-weight="normal" fill="#1f2328" text-anchor="middle">セッションに ID を付ける</text>
+<rect x="1340" y="145" width="215" height="105" rx="10" fill="#ffffff" stroke="#57606a" stroke-width="2"/>
+<text x="1447" y="178" font-size="16" font-weight="bold" fill="#1f2328" text-anchor="middle">AWS CloudTrail</text>
+<text x="1447" y="206" font-size="13" font-weight="normal" fill="#1f2328" text-anchor="middle">AssumeRole のイベントの</text>
+<text x="1447" y="228" font-size="13" font-weight="normal" fill="#1f2328" text-anchor="middle">onBehalfOf に識別子を記録</text>
+<rect x="490" y="320" width="480" height="340" rx="10" fill="#ddf4ff" stroke="#0969da" stroke-width="2" stroke-dasharray="6 4"/>
+<text x="510" y="353" font-size="17" font-weight="bold" fill="#1f2328" text-anchor="start">実行ロール（Runtime A と B で共有）</text>
+<rect x="515" y="372" width="430" height="135" rx="10" fill="#ffffff" stroke="#0969da" stroke-width="2"/>
+<text x="535" y="403" font-size="16" font-weight="bold" fill="#1f2328" text-anchor="start">AgentCore Runtime A</text>
+<text x="535" y="437" font-size="14" font-weight="normal" fill="#1f2328" text-anchor="start">ID 付きの認証情報（識別子は …/agent_a/…）</text>
+<text x="535" y="482" font-size="14" font-weight="normal" fill="#1f2328" text-anchor="start">ID なしの認証情報（実行ロールだけ）</text>
+<rect x="515" y="530" width="430" height="105" rx="10" fill="#ffffff" stroke="#0969da" stroke-width="2"/>
+<text x="535" y="561" font-size="16" font-weight="bold" fill="#1f2328" text-anchor="start">AgentCore Runtime B</text>
+<text x="535" y="597" font-size="14" font-weight="normal" fill="#1f2328" text-anchor="start">ID 付きの認証情報（識別子は …/agent_b/…）</text>
+<rect x="1200" y="320" width="355" height="340" rx="10" fill="#ffffff" stroke="#57606a" stroke-width="2"/>
+<text x="1377" y="355" font-size="17" font-weight="bold" fill="#1f2328" text-anchor="middle">Amazon S3 のバケット</text>
+<text x="1377" y="381" font-size="14" font-weight="normal" fill="#1f2328" text-anchor="middle">オブジェクト: report.txt</text>
+<rect x="1220" y="402" width="315" height="235" rx="6" fill="#f6f8fa" stroke="#57606a" stroke-width="1.5"/>
+<text x="1377" y="430" font-size="15" font-weight="bold" fill="#1f2328" text-anchor="middle">バケットポリシー</text>
+<text x="1235" y="462" font-size="13" font-weight="bold" fill="#1a7f37" text-anchor="start">許可（Allow）</text>
+<text x="1235" y="484" font-size="13" font-weight="normal" fill="#1f2328" text-anchor="start">Subject が Runtime A の識別子で、</text>
+<text x="1235" y="505" font-size="13" font-weight="normal" fill="#1f2328" text-anchor="start">Issuer がこのプロバイダー</text>
+<text x="1235" y="540" font-size="13" font-weight="bold" fill="#cf222e" text-anchor="start">拒否（Deny）</text>
+<text x="1235" y="562" font-size="13" font-weight="normal" fill="#1f2328" text-anchor="start">実行ロールの呼び出しのうち、</text>
+<text x="1235" y="583" font-size="13" font-weight="normal" fill="#1f2328" text-anchor="start">Subject が Runtime A の識別子でないもの</text>
+<text x="1235" y="604" font-size="13" font-weight="normal" fill="#1f2328" text-anchor="start">（ID なしを含む）、Issuer が違うもの</text>
+<rect x="490" y="740" width="480" height="100" rx="10" fill="#ffffff" stroke="#57606a" stroke-width="2"/>
+<text x="730" y="782" font-size="16" font-weight="bold" fill="#1f2328" text-anchor="middle">Amazon CloudWatch Logs</text>
+<text x="730" y="810" font-size="14" font-weight="normal" fill="#1f2328" text-anchor="middle">Runtime のロググループ（Runtime が自動で作る）</text>
+<polyline points="375,200 458,200" fill="none" stroke="#57606a" stroke-width="2.5" marker-end="url(#an)"/>
+<text x="430" y="190" font-size="14" font-weight="normal" fill="#57606a" text-anchor="middle">apply</text>
+<polyline points="375,357 430,357 430,225 488,225" fill="none" stroke="#57606a" stroke-width="2.5" marker-end="url(#an)"/>
+<text x="430" y="379" font-size="14" font-weight="normal" fill="#57606a" text-anchor="middle">push</text>
+<polyline points="375,560 488,560" fill="none" stroke="#57606a" stroke-width="2.5" marker-end="url(#an)"/>
+<text x="430" y="550" font-size="14" font-weight="normal" fill="#57606a" text-anchor="middle">invoke</text>
+<polyline points="590,250 590,318" fill="none" stroke="#57606a" stroke-width="2.5" marker-end="url(#an)"/>
+<text x="602" y="290" font-size="14" font-weight="normal" fill="#57606a" text-anchor="start">イメージ</text>
+<polyline points="1060,197 1098,197" fill="none" stroke="#57606a" stroke-width="2.5" marker-end="url(#an)"/>
+<polyline points="1300,197 1338,197" fill="none" stroke="#57606a" stroke-width="2.5" marker-end="url(#an)"/>
+<polyline points="1200,250 1200,285 850,285 850,318" fill="none" stroke="#57606a" stroke-width="2.5" marker-end="url(#an)"/>
+<text x="1020" y="275" font-size="14" font-weight="normal" fill="#57606a" text-anchor="middle">AssumeRole（エージェントの ID 付き）</text>
+<polyline points="945,432 1198,432" fill="none" stroke="#1a7f37" stroke-width="2.5" marker-end="url(#ag)"/>
+<text x="1072" y="422" font-size="14" font-weight="bold" fill="#1a7f37" text-anchor="middle">許可（GetObject）</text>
+<polyline points="945,477 1198,477" fill="none" stroke="#cf222e" stroke-width="2.5" stroke-dasharray="8 6"/>
+<circle cx="1165" cy="477" r="13" fill="#ffffff" stroke="#cf222e" stroke-width="2.5"/><path d="M1159,471 L1171,483 M1171,471 L1159,483" stroke="#cf222e" stroke-width="3"/>
+<text x="1078" y="502" font-size="14" font-weight="bold" fill="#cf222e" text-anchor="middle">拒否（AccessDenied）</text>
+<polyline points="945,592 1198,592" fill="none" stroke="#cf222e" stroke-width="2.5" stroke-dasharray="8 6"/>
+<circle cx="1165" cy="592" r="13" fill="#ffffff" stroke="#cf222e" stroke-width="2.5"/><path d="M1159,586 L1171,598 M1171,586 L1159,598" stroke="#cf222e" stroke-width="3"/>
+<text x="1078" y="617" font-size="14" font-weight="bold" fill="#cf222e" text-anchor="middle">拒否（AccessDenied）</text>
+<polyline points="730,660 730,738" fill="none" stroke="#57606a" stroke-width="2.5" marker-end="url(#an)"/>
+<text x="742" y="705" font-size="14" font-weight="normal" fill="#57606a" text-anchor="start">ログ</text>
+<polyline points="60,925 120,925" fill="none" stroke="#1a7f37" stroke-width="2.5" marker-end="url(#ag)"/>
+<text x="132" y="930" font-size="14" font-weight="normal" fill="#1f2328" text-anchor="start">許可された読み取り</text>
+<polyline points="310,925 370,925" fill="none" stroke="#cf222e" stroke-width="2.5" stroke-dasharray="8 6"/>
+<circle cx="340" cy="925" r="13" fill="#ffffff" stroke="#cf222e" stroke-width="2.5"/><path d="M334,919 L346,931 M346,919 L334,931" stroke="#cf222e" stroke-width="3"/>
+<text x="382" y="930" font-size="14" font-weight="normal" fill="#1f2328" text-anchor="start">拒否された読み取り</text>
+<polyline points="560,925 620,925" fill="none" stroke="#57606a" stroke-width="2.5" marker-end="url(#an)"/>
+<text x="632" y="930" font-size="14" font-weight="normal" fill="#1f2328" text-anchor="start">作成、push、呼び出し、ID の発行、記録、ログの流れ</text>
+</svg>
