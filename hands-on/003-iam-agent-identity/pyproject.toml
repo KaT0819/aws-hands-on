@@ -1,0 +1,8 @@
+# pytest の設定。GitHub Actions は、このディレクトリで `python -m pytest` を実行する。
+[tool.pytest.ini_options]
+# テストを探す場所。.venv と agent/.venv の中を探さないようにする。
+testpaths = ["tests"]
+# agent_identity/（PC で使う処理）と agent/（コンテナの中の処理）を import できるようにする。
+pythonpath = [".", "agent"]
+# AWS を呼ばない処理の網羅率を測り、80% を下回ったら失敗にする。
+addopts = "--cov=agent_identity --cov=s3_check --cov-report=term-missing --cov-fail-under=80"
