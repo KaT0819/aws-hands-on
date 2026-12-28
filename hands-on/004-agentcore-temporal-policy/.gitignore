@@ -1,0 +1,7 @@
+# Lambda のコードをまとめた zip（terraform が作る）
+infra/.build/
+# uv の仮想環境
+.venv/
+# 実行結果の生データ（ARN などが含まれる）
+results/raw/
+infra/tfplan

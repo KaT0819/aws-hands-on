@@ -1,0 +1,11 @@
+// 承認額が上限以下のときだけ、承認のツールを許可する。
+// 上限を超える請求は、当てはまる permit がないため拒否され、エージェントは承認できない（人が対応する）。
+// 拒否された要求は response イベントとして記録されないため、その請求への支払いも、あとで許可されない。
+permit (
+  principal,
+  action == AgentCore::Action::"${target_name}___approve_claim",
+  resource == AgentCore::Gateway::"${gateway_arn}"
+)
+when {
+  context.input.approvedAmountCents <= ${limit_cents}
+};
