@@ -1,0 +1,20 @@
+// 同じ請求への支払いが完了したあと、承認し直すまでは、次の支払いを拒否する。
+// 「支払いの完了（右辺）以降、同じ請求の承認（approved が true）が 1 度も完了していない（左辺）」ときに当てはまる。
+// approved が false の応答は、承認し直しに数えない。数えると、支払いのあとに却下を挟むだけで、前の承認でもう一度支払える。
+// 否定の側と起点の側は、どちらも response を指定する。判定中の要求は response をまだ持たないため、自分自身には当たらない。
+forbid (
+  principal,
+  action == AgentCore::Action::"${target_name}___disburse_payment",
+  resource == AgentCore::Gateway::"${gateway_arn}"
+)
+when temporal {
+  !AgentCore::Action::"${target_name}___approve_claim"::response{
+    eventResource: resource,
+    output.claimId: context.input.claimId,
+    output.approved: true
+  }
+  since within ${window} AgentCore::Action::"${target_name}___disburse_payment"::response{
+    eventResource: resource,
+    input.claimId: context.input.claimId
+  }
+};

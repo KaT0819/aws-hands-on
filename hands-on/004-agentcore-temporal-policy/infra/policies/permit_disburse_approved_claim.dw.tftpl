@@ -1,0 +1,21 @@
+// 同じセッションで、その請求の最後の承認のツールの結果が「承認」で、承認額が今回の支払い額と同じ場合だけ、支払いを許可する。
+// 右辺（起点）: 同じ請求が、今回の支払い額と同じ額で承認された（approved が true）。
+// 左辺（否定）: その承認のあとに、同じ請求の承認のツールが 1 度も完了していない。
+// あとから却下された請求、別の額で承認し直された請求は、起点のあとに承認のツールが完了しているため、当てはまらない。
+permit (
+  principal,
+  action == AgentCore::Action::"${target_name}___disburse_payment",
+  resource == AgentCore::Gateway::"${gateway_arn}"
+)
+when temporal {
+  !AgentCore::Action::"${target_name}___approve_claim"::response{
+    eventResource: resource,
+    output.claimId: context.input.claimId
+  }
+  since within ${window} AgentCore::Action::"${target_name}___approve_claim"::response{
+    eventResource: resource,
+    output.claimId: context.input.claimId,
+    output.approved: true,
+    output.approvedAmountCents: context.input.amountCents
+  }
+};
