@@ -8,6 +8,7 @@ AWS の新しいサービスと機能を、実際に動かして確かめるた�
 | --- | --- | --- | --- |
 | 001 | [Amazon Ergo を Amazon Bedrock で呼び、近い価格帯のモデルと比べる](hands-on/001-amazon-ergo-bedrock/) | Amazon Bedrock、Amazon Ergo-1.0 | Ergo の実行結果は未掲載。比較対象は確認済み |
 | 002 | [Strands Box でエージェントをサンドボックスの中で動かす](hands-on/002-strands-box-agentcore/) | Amazon Bedrock AgentCore、Strands Box（プレビュー） | 確認済み（ローカル実行での拒否、許可後の成功、デプロイ先の成功と拒否、拒否のログ）。リソースは削除済み |
+| 003 | [IAM のエージェント ID で、同じ IAM ロールのエージェントを見分ける](hands-on/003-iam-agent-identity/) | AWS IAM（Agent and workload identity、プレビュー）、Amazon Bedrock AgentCore Runtime | 確認済み（同じロールの 2 つの Runtime の許可と拒否、ID なしの認証情報の拒否、CloudTrail の記録）。リソースは削除済み |
 
 ## 構成
 
