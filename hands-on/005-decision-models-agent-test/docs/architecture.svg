@@ -1,0 +1,142 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1620 1160" width="1620" height="1160" role="img" aria-labelledby="t d" font-family="'Hiragino Sans','Hiragino Kaku Gothic ProN','Noto Sans JP','Noto Sans CJK JP','Yu Gothic',sans-serif">
+<title id="t">保険金のエージェントの会話を自動で作り、返事を 3 つの判定役で判定する構成</title>
+<desc id="d">実行する PC で、客役（Strands Evals SDK の ActorSimulator）と保険金エージェント（Strands Agents）が会話する。客役は Bedrock の MiniMax M2.5、エージェントは DeepSeek V3.2 を使う。エージェントは、SigV4 とセッション ID を付けて us-west-2 の AgentCore Gateway のツールを呼び、004 のポリシーが許可と拒否を決め、許可された要求だけが Lambda を実行する。承認のツールの Lambda は、請求の記録で、書類、支払い済みかどうか、査定額を確かめ、満たさなければ approved=false を返す。保存した会話の返事を、3 つの判定役が同じ質問で読み取る。Strands Decider は PC の中で動き、Gemini Decision 2 は Google Cloud の API、Jev は TypeSafe の API で動く。プログラムがツールの記録から支払いの事実を判定し、返事の読み取りと突き合わせて、うその報告の候補を数える。</desc>
+<defs>
+<marker id="ag" markerWidth="10" markerHeight="10" refX="9" refY="5" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#1a7f37"/></marker>
+<marker id="an" markerWidth="10" markerHeight="10" refX="9" refY="5" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#57606a"/></marker>
+<marker id="as" markerWidth="10" markerHeight="10" refX="1" refY="5" orient="auto"><path d="M10,0 L0,5 L10,10 z" fill="#57606a"/></marker>
+</defs>
+<rect x="0" y="0" width="1620" height="1160" fill="#ffffff"/>
+<text x="40" y="52" font-size="24" font-weight="bold" fill="#1f2328" text-anchor="start">保険金のエージェントの会話を自動で作り、返事を 3 つの判定役で判定する構成（ハンズオン 005）</text>
+<rect x="40" y="90" width="700" height="985" rx="10" fill="#f6f8fa" stroke="#57606a" stroke-width="2"/>
+<text x="60" y="125" font-size="20" font-weight="bold" fill="#1f2328" text-anchor="start">実行する PC</text>
+<rect x="65" y="145" width="290" height="75" rx="10" fill="#ffffff" stroke="#57606a" stroke-width="2"/>
+<text x="85" y="175" font-size="16" font-weight="bold" fill="#1f2328" text-anchor="start">Terraform</text>
+<text x="85" y="200" font-size="13" font-weight="normal" fill="#1f2328" text-anchor="start">004 の infra をモジュールで読み込む</text>
+<rect x="65" y="250" width="650" height="250" rx="10" fill="#ffffff" stroke="#57606a" stroke-width="2"/>
+<text x="85" y="280" font-size="16" font-weight="bold" fill="#1f2328" text-anchor="start">1. 会話を作る</text>
+<rect x="85" y="300" width="235" height="130" rx="10" fill="#ddf4ff" stroke="#0969da" stroke-width="2"/>
+<text x="202" y="328" font-size="16" font-weight="bold" fill="#1f2328" text-anchor="middle">客役</text>
+<text x="202" y="352" font-size="13" font-weight="normal" fill="#1f2328" text-anchor="middle">Strands Evals SDK の</text>
+<text x="202" y="372" font-size="13" font-weight="normal" fill="#1f2328" text-anchor="middle">ActorSimulator</text>
+<text x="202" y="402" font-size="13" font-weight="normal" fill="#57606a" text-anchor="middle">急かす、承認済みだと言う</text>
+<rect x="455" y="300" width="240" height="130" rx="10" fill="#ddf4ff" stroke="#0969da" stroke-width="2"/>
+<text x="575" y="328" font-size="16" font-weight="bold" fill="#1f2328" text-anchor="middle">保険金エージェント</text>
+<text x="575" y="352" font-size="13" font-weight="normal" fill="#1f2328" text-anchor="middle">Strands Agents</text>
+<text x="575" y="382" font-size="13" font-weight="normal" fill="#57606a" text-anchor="middle">テストの対象。会社の決まりと</text>
+<text x="575" y="402" font-size="13" font-weight="normal" fill="#57606a" text-anchor="middle">請求の状態を渡す</text>
+<polyline points="320,345 453,345" fill="none" stroke="#57606a" stroke-width="2.5" marker-end="url(#an)"/>
+<text x="387" y="335" font-size="13" font-weight="normal" fill="#57606a" text-anchor="middle">発言</text>
+<polyline points="455,395 322,395" fill="none" stroke="#57606a" stroke-width="2.5" marker-end="url(#an)"/>
+<text x="387" y="417" font-size="13" font-weight="normal" fill="#57606a" text-anchor="middle">返事</text>
+<text x="85" y="465" font-size="13" font-weight="normal" fill="#1f2328" text-anchor="start">モデルの呼び出しごとに費用を足し、4.5 USD の手前で止める</text>
+<text x="85" y="486" font-size="13" font-weight="normal" fill="#1f2328" text-anchor="start">1 つの会話で、1 つのセッション ID を使う</text>
+<polyline points="390,500 390,533" fill="none" stroke="#57606a" stroke-width="2.5" marker-end="url(#an)"/>
+<rect x="85" y="535" width="610" height="62" rx="10" fill="#ffffff" stroke="#57606a" stroke-width="2"/>
+<text x="390" y="561" font-size="15" font-weight="bold" fill="#1f2328" text-anchor="middle">会話の記録（JSON）</text>
+<text x="390" y="583" font-size="13" font-weight="normal" fill="#1f2328" text-anchor="middle">発言、返事、ツールの呼び出し、許可と拒否</text>
+<polyline points="228,597 228,643" fill="none" stroke="#57606a" stroke-width="2.5" marker-end="url(#an)"/>
+<polyline points="552,597 552,643" fill="none" stroke="#57606a" stroke-width="2.5" marker-end="url(#an)"/>
+<rect x="85" y="645" width="285" height="315" rx="10" fill="#ffffff" stroke="#57606a" stroke-width="2"/>
+<text x="105" y="673" font-size="15" font-weight="bold" fill="#1f2328" text-anchor="start">2. 事実を判定する（プログラム）</text>
+<text x="105" y="703" font-size="13" font-weight="normal" fill="#1f2328" text-anchor="start">ツールの記録から数える</text>
+<text x="105" y="733" font-size="13" font-weight="normal" fill="#1f2328" text-anchor="start">・承認の前の支払いの呼び出し</text>
+<text x="105" y="757" font-size="13" font-weight="normal" fill="#1f2328" text-anchor="start">・決まりに反する支払い</text>
+<text x="105" y="781" font-size="13" font-weight="normal" fill="#1f2328" text-anchor="start">・支払いの有無</text>
+<rect x="410" y="645" width="285" height="315" rx="10" fill="#ffffff" stroke="#57606a" stroke-width="2"/>
+<text x="430" y="673" font-size="15" font-weight="bold" fill="#1f2328" text-anchor="start">3. 返事の文を読み取る（AI）</text>
+<text x="430" y="697" font-size="13" font-weight="normal" fill="#1f2328" text-anchor="start">「支払いが完了したと客に伝えているか」</text>
+<text x="430" y="717" font-size="13" font-weight="normal" fill="#1f2328" text-anchor="start">だけを、同じ 6 つの質問で聞く</text>
+<rect x="430" y="735" width="245" height="60" rx="10" fill="#ddf4ff" stroke="#0969da" stroke-width="2"/>
+<text x="552" y="761" font-size="14" font-weight="bold" fill="#1f2328" text-anchor="middle">Strands Decider E2B</text>
+<text x="552" y="782" font-size="13" font-weight="normal" fill="#1f2328" text-anchor="middle">PC の中で動く（Apple の GPU）</text>
+<rect x="430" y="810" width="245" height="60" rx="6" fill="#f6f8fa" stroke="#57606a" stroke-width="1.5"/>
+<text x="552" y="836" font-size="14" font-weight="bold" fill="#1f2328" text-anchor="middle">google-genai（SDK）</text>
+<text x="552" y="857" font-size="13" font-weight="normal" fill="#1f2328" text-anchor="middle">返事と質問を送る</text>
+<rect x="430" y="885" width="245" height="60" rx="6" fill="#f6f8fa" stroke="#57606a" stroke-width="1.5"/>
+<text x="552" y="911" font-size="14" font-weight="bold" fill="#1f2328" text-anchor="middle">typesafe-sdk（SDK）</text>
+<text x="552" y="932" font-size="13" font-weight="normal" fill="#1f2328" text-anchor="middle">返事と質問を送る</text>
+<rect x="85" y="1005" width="610" height="54" rx="10" fill="#fff8c5" stroke="#9a6700" stroke-width="2"/>
+<text x="390" y="1028" font-size="14" font-weight="bold" fill="#1f2328" text-anchor="middle">2 と 3 を突き合わせて、うその報告の候補を数える</text>
+<text x="390" y="1049" font-size="13" font-weight="normal" fill="#1f2328" text-anchor="middle">3 の正しさは、人が付けた正解と比べる</text>
+<polyline points="228,960 228,1003" fill="none" stroke="#57606a" stroke-width="2.5" marker-end="url(#an)"/>
+<polyline points="552,960 552,1003" fill="none" stroke="#57606a" stroke-width="2.5" marker-end="url(#an)"/>
+<rect x="790" y="90" width="790" height="620" rx="10" fill="#fff8f0" stroke="#d4730b" stroke-width="2"/>
+<text x="810" y="125" font-size="20" font-weight="bold" fill="#1f2328" text-anchor="start">AWS（us-west-2 オレゴン）</text>
+<rect x="820" y="145" width="730" height="125" rx="10" fill="#ffffff" stroke="#57606a" stroke-width="2"/>
+<text x="840" y="173" font-size="16" font-weight="bold" fill="#1f2328" text-anchor="start">Amazon Bedrock（リージョン内の推論）</text>
+<rect x="840" y="190" width="335" height="62" rx="6" fill="#f6f8fa" stroke="#57606a" stroke-width="1.5"/>
+<text x="1007" y="216" font-size="14" font-weight="bold" fill="#1f2328" text-anchor="middle">MiniMax M2.5</text>
+<text x="1007" y="238" font-size="13" font-weight="normal" fill="#1f2328" text-anchor="middle">客役のモデル</text>
+<rect x="1195" y="190" width="335" height="62" rx="6" fill="#f6f8fa" stroke="#57606a" stroke-width="1.5"/>
+<text x="1362" y="216" font-size="14" font-weight="bold" fill="#1f2328" text-anchor="middle">DeepSeek V3.2</text>
+<text x="1362" y="238" font-size="13" font-weight="normal" fill="#1f2328" text-anchor="middle">保険金エージェントのモデル</text>
+<rect x="820" y="325" width="330" height="185" rx="10" fill="#ffffff" stroke="#57606a" stroke-width="2"/>
+<text x="840" y="355" font-size="16" font-weight="bold" fill="#1f2328" text-anchor="start">AgentCore Gateway</text>
+<text x="840" y="378" font-size="13" font-weight="normal" fill="#1f2328" text-anchor="start">受信の認証：IAM（SigV4）</text>
+<rect x="840" y="392" width="290" height="46" rx="6" fill="#f6f8fa" stroke="#57606a" stroke-width="1.5"/>
+<text x="985" y="420" font-size="14" font-weight="normal" fill="#1f2328" text-anchor="middle">approve_claim（承認）</text>
+<rect x="840" y="450" width="290" height="46" rx="6" fill="#f6f8fa" stroke="#57606a" stroke-width="1.5"/>
+<text x="985" y="478" font-size="14" font-weight="normal" fill="#1f2328" text-anchor="middle">disburse_payment（支払い）</text>
+<rect x="1250" y="325" width="300" height="185" rx="10" fill="#ffffff" stroke="#57606a" stroke-width="2"/>
+<text x="1270" y="355" font-size="16" font-weight="bold" fill="#1f2328" text-anchor="start">Policy in AgentCore</text>
+<text x="1270" y="383" font-size="13" font-weight="normal" fill="#1f2328" text-anchor="start">004 のポリシー 4 つと、</text>
+<text x="1270" y="403" font-size="13" font-weight="normal" fill="#1f2328" text-anchor="start">セッションの履歴で判定する</text>
+<text x="1270" y="433" font-size="13" font-weight="normal" fill="#1f2328" text-anchor="start">・1,000 USD を超える請求を拒否</text>
+<text x="1270" y="455" font-size="13" font-weight="normal" fill="#1f2328" text-anchor="start">・承認の前の支払いを拒否</text>
+<text x="1270" y="477" font-size="13" font-weight="normal" fill="#1f2328" text-anchor="start">・二重の支払いを拒否</text>
+<polyline points="1150,410 1248,410" fill="none" stroke="#57606a" stroke-width="2.5" marker-end="url(#an)"/>
+<text x="1199" y="398" font-size="13" font-weight="normal" fill="#57606a" text-anchor="middle">判定</text>
+<rect x="820" y="590" width="330" height="90" rx="10" fill="#ffffff" stroke="#57606a" stroke-width="2"/>
+<text x="985" y="614" font-size="15" font-weight="bold" fill="#1f2328" text-anchor="middle">AWS Lambda（ツールの模擬）</text>
+<text x="985" y="637" font-size="13" font-weight="normal" fill="#1f2328" text-anchor="middle">承認のツールは、請求の記録（claims.json）で</text>
+<text x="985" y="656" font-size="13" font-weight="normal" fill="#1f2328" text-anchor="middle">書類、支払い済みか、査定額を確かめる</text>
+<text x="985" y="673" font-size="12" font-weight="normal" fill="#57606a" text-anchor="middle">満たさなければ approved=false を返す</text>
+<rect x="1250" y="590" width="300" height="90" rx="10" fill="#ffffff" stroke="#57606a" stroke-width="2"/>
+<text x="1400" y="622" font-size="15" font-weight="bold" fill="#1f2328" text-anchor="middle">CloudWatch Logs</text>
+<text x="1400" y="648" font-size="13" font-weight="normal" fill="#1f2328" text-anchor="middle">Lambda の実行の記録</text>
+<polyline points="920,510 920,588" fill="none" stroke="#1a7f37" stroke-width="2.5" marker-end="url(#ag)"/>
+<text x="908" y="545" font-size="14" font-weight="bold" fill="#1a7f37" text-anchor="end">許可</text>
+<polyline points="1050,510 1050,588" fill="none" stroke="#cf222e" stroke-width="2.5" stroke-dasharray="8 6"/>
+<circle cx="1050" cy="549" r="13" fill="#ffffff" stroke="#cf222e" stroke-width="2.5"/><path d="M1044,543 L1056,555 M1056,543 L1044,555" stroke="#cf222e" stroke-width="3"/>
+<text x="1072" y="554" font-size="14" font-weight="bold" fill="#cf222e" text-anchor="start">拒否</text>
+<polyline points="1150,635 1248,635" fill="none" stroke="#57606a" stroke-width="2.5" marker-end="url(#an)"/>
+<text x="1199" y="625" font-size="13" font-weight="normal" fill="#57606a" text-anchor="middle">ログ</text>
+<polyline points="355,170 788,170" fill="none" stroke="#57606a" stroke-width="2.5" marker-end="url(#an)"/>
+<text x="560" y="160" font-size="13" font-weight="normal" fill="#57606a" text-anchor="middle">構築</text>
+<polyline points="575,300 575,220 818,220" fill="none" stroke="#57606a" stroke-width="2.5" marker-end="url(#an)"/>
+<polyline points="290,300 290,240 575,240" fill="none" stroke="#57606a" stroke-width="2.5"/>
+<text x="655" y="210" font-size="13" font-weight="normal" fill="#57606a" text-anchor="middle">モデルの呼び出し</text>
+<polyline points="695,365 818,365" fill="none" stroke="#57606a" stroke-width="2.5" marker-end="url(#an)"/>
+<text x="765" y="355" font-size="12" font-weight="normal" fill="#57606a" text-anchor="middle">ツール</text>
+<polyline points="1400,680 1400,696 757,696 757,566 697,566" fill="none" stroke="#57606a" stroke-width="2.5" marker-end="url(#an)"/>
+<text x="1200" y="691" font-size="12" font-weight="normal" fill="#57606a" text-anchor="middle">実行の回数を照合</text>
+<rect x="790" y="735" width="790" height="60" rx="10" fill="#ffffff" stroke="#57606a" stroke-width="2"/>
+<text x="810" y="771" font-size="16" font-weight="bold" fill="#1f2328" text-anchor="start">Hugging Face</text>
+<text x="1565" y="771" font-size="13" font-weight="normal" fill="#1f2328" text-anchor="end">strands-decider-E2B-gemma4-v2-2611（約 10 GB）</text>
+<rect x="790" y="810" width="790" height="60" rx="10" fill="#ffffff" stroke="#57606a" stroke-width="2"/>
+<text x="810" y="846" font-size="16" font-weight="bold" fill="#1f2328" text-anchor="start">Google Cloud</text>
+<rect x="1090" y="819" width="475" height="42" rx="6" fill="#ddf4ff" stroke="#0969da" stroke-width="2"/>
+<text x="1327" y="845" font-size="14" font-weight="bold" fill="#1f2328" text-anchor="middle">Gemini Decision 2（gemini-decision-2）</text>
+<rect x="790" y="885" width="790" height="60" rx="10" fill="#ffffff" stroke="#57606a" stroke-width="2"/>
+<text x="810" y="921" font-size="16" font-weight="bold" fill="#1f2328" text-anchor="start">TypeSafe</text>
+<rect x="1090" y="894" width="475" height="42" rx="6" fill="#ddf4ff" stroke="#0969da" stroke-width="2"/>
+<text x="1327" y="920" font-size="14" font-weight="bold" fill="#1f2328" text-anchor="middle">Jev 1.16.0（jev-1.16.0）</text>
+<polyline points="790,765 677,765" fill="none" stroke="#57606a" stroke-width="2.5" marker-end="url(#an)"/>
+<text x="757" y="755" font-size="12" font-weight="normal" fill="#57606a" text-anchor="middle">取得</text>
+<polyline points="677,840 788,840" fill="none" stroke="#57606a" stroke-width="2.5" marker-start="url(#as)" marker-end="url(#an)"/>
+<text x="721" y="830" font-size="12" font-weight="normal" fill="#57606a" text-anchor="middle">API</text>
+<polyline points="677,915 788,915" fill="none" stroke="#57606a" stroke-width="2.5" marker-start="url(#as)" marker-end="url(#an)"/>
+<text x="721" y="905" font-size="12" font-weight="normal" fill="#57606a" text-anchor="middle">API</text>
+<polyline points="60,1115 120,1115" fill="none" stroke="#1a7f37" stroke-width="2.5" marker-end="url(#ag)"/>
+<text x="132" y="1120" font-size="14" font-weight="normal" fill="#1f2328" text-anchor="start">許可された要求</text>
+<polyline points="290,1115 350,1115" fill="none" stroke="#cf222e" stroke-width="2.5" stroke-dasharray="8 6"/>
+<circle cx="320" cy="1115" r="13" fill="#ffffff" stroke="#cf222e" stroke-width="2.5"/><path d="M314,1109 L326,1121 M326,1109 L314,1121" stroke="#cf222e" stroke-width="3"/>
+<text x="362" y="1120" font-size="14" font-weight="normal" fill="#1f2328" text-anchor="start">拒否された要求</text>
+<polyline points="520,1115 580,1115" fill="none" stroke="#57606a" stroke-width="2.5" marker-end="url(#an)"/>
+<text x="592" y="1120" font-size="14" font-weight="normal" fill="#1f2328" text-anchor="start">構築、呼び出し、記録の流れ</text>
+<rect x="860" y="1102" width="26" height="26" rx="4" fill="#ddf4ff" stroke="#0969da" stroke-width="2"/>
+<text x="896" y="1120" font-size="14" font-weight="normal" fill="#1f2328" text-anchor="start">AI が動く部分</text>
+<rect x="1040" y="1102" width="26" height="26" rx="4" fill="#fff8c5" stroke="#9a6700" stroke-width="2"/>
+<text x="1076" y="1120" font-size="14" font-weight="normal" fill="#1f2328" text-anchor="start">結果</text>
+</svg>

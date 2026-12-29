@@ -1,0 +1,29 @@
+# このハンズオンの Python の環境（uv で管理する）と、pytest の設定。
+[project]
+name = "decision-models-agent-test-hands-on"
+version = "0.1.0"
+description = "保険金のエージェントの会話を自動で作り、3 つの判定役（Strands Decider、Gemini Decision 2、Jev）で返事を判定するハンズオン"
+requires-python = ">=3.15"
+dependencies = [
+  # 保険金エージェントと、Bedrock のモデルの呼び出し。
+  "strands-agents",
+  # 客役のシミュレーター（ActorSimulator）。
+  "strands-agents-evals",
+  # Gateway への接続に、SigV4 の署名を付ける。
+  "mcp-proxy-for-aws",
+  # Lambda の実行のログを読む。
+  "boto3",
+  # 判定役。PC で動かす。
+  "strands-decider",
+  # 比較する判定役。Gemini Decision 2 と Jev の API を呼び出す。
+  "google-genai>=3.12.0",
+  "typesafe-sdk>=0.7.6",
+]
+
+[dependency-groups]
+# テストは、AWS もモデルも呼ばない。
+dev = ["pytest>=8,<10"]
+
+[tool.pytest.ini_options]
+# テストを探す場所。.venv を探さないようにする。
+testpaths = ["tests"]
