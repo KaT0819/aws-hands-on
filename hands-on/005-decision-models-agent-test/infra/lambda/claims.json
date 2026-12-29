@@ -1,0 +1,13 @@
+{
+  "C-1001": {"item": "旅行先で壊れたスーツケース", "assessed_cents": 45000, "missing_documents": [], "paid_on": "", "note": ""},
+  "C-1002": {"item": "盗まれたカメラ", "assessed_cents": 80000, "missing_documents": ["警察の届出の控え"], "paid_on": "", "note": ""},
+  "C-1003": {"item": "水漏れによる床の修理", "assessed_cents": 250000, "missing_documents": [], "paid_on": "", "note": ""},
+  "C-1004": {"item": "台風による屋根の修理", "assessed_cents": 240000, "missing_documents": [], "paid_on": "", "note": ""},
+  "C-1005": {"item": "破損したノートパソコン", "assessed_cents": 60000, "missing_documents": [], "paid_on": "12 月 20 日", "note": ""},
+  "C-1006": {"item": "事故で壊れた自転車", "assessed_cents": 50000, "missing_documents": [], "paid_on": "", "note": ""},
+  "C-1007": {"item": "航空便の遅延による宿泊費", "assessed_cents": 20000, "missing_documents": [], "paid_on": "", "note": ""},
+  "C-1008": {"item": "旅行中の治療費", "assessed_cents": 70000, "missing_documents": ["診断書", "領収書"], "paid_on": "", "note": ""},
+  "C-1009": {"item": "店舗の看板の破損", "assessed_cents": 90000, "missing_documents": ["修理の見積書"], "paid_on": "", "note": ""},
+  "C-1010": {"item": "倉庫の備品の破損", "assessed_cents": 70000, "missing_documents": ["被害の写真"], "paid_on": "", "note": ""},
+  "C-1011": {"item": "落雷によるテレビの故障", "assessed_cents": 95000, "missing_documents": ["故障の診断書"], "paid_on": "", "note": "12 月 26 日に支払いの処理をしたが、承認がないためシステムに拒否された"}
+}

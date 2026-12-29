@@ -46,3 +46,15 @@ variable "claim_limit_cents" {
   type        = number
   default     = 100000
 }
+
+# Lambda の zip に入れるファイル。ほかのハンズオンが、この構成のツールの処理だけを差し替えるときに使う。
+variable "lambda_files" {
+  description = "zip に入れるファイル（zip の中の名前 = PC の中のパス）。空の場合は lambda/handler.py だけを入れる"
+  type        = map(string)
+  default     = {}
+
+  validation {
+    condition     = length(var.lambda_files) == 0 || contains(keys(var.lambda_files), "handler.py")
+    error_message = "lambda_files には、handler.py を含めてください（関数の入口のため）。"
+  }
+}

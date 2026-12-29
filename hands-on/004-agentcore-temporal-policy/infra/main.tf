@@ -31,9 +31,19 @@ locals {
 
 # 関数のコードを zip にまとめる。
 data "archive_file" "tools" {
-  type        = "zip"
-  source_file = "${path.module}/lambda/handler.py"
+  type = "zip"
+  # 既定では、このハンズオンの関数のコードだけを入れる。
+  source_file = length(var.lambda_files) == 0 ? "${path.module}/lambda/handler.py" : null
   output_path = "${path.module}/.build/handler.zip"
+
+  # ほかのハンズオンから読み込むときは、指定されたファイルを入れる。
+  dynamic "source" {
+    for_each = var.lambda_files
+    content {
+      filename = source.key
+      content  = file(source.value)
+    }
+  }
 }
 
 # Lambda がログを書くロググループ。関数より先に作り、保持期間を 1 日にする（自動で作らせると、無期限で残るため）。
