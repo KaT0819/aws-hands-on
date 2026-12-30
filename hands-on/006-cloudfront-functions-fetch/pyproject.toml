@@ -1,0 +1,17 @@
+# このハンズオンの Python の環境（uv で管理する）と、pytest の設定。
+[project]
+name = "cloudfront-functions-fetch-hands-on"
+version = "0.1.0"
+description = "CloudFront Functions の cf.fetch() で契約を確認するハンズオン"
+requires-python = ">=3.15"
+# crt は、KeyValueStore の API の署名（SigV4A）に使う。
+dependencies = ["boto3[crt]>=1.45,<2"]
+
+[dependency-groups]
+dev = ["pytest>=8,<10"]
+# ブラウザでの確認（check_browser.py）にだけ使う。
+browser = ["playwright>=1.50,<2"]
+
+[tool.pytest.ini_options]
+# テストを探す場所。.venv と node_modules を探さないようにする。
+testpaths = ["tests"]
