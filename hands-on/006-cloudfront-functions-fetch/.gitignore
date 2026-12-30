@@ -1,0 +1,12 @@
+# Lambda のコードをまとめた zip（terraform が作る）
+infra/.build/
+infra/tfplan
+# uv の仮想環境と、pnpm の依存
+.venv/
+node_modules/
+# 閲覧者の Cookie の値（投入用のスクリプトが作る）
+.viewers.json
+# KeyValueStore の API を呼んだ回数の記録
+.kvs-api-calls
+# 実行結果の生データ（ドメイン名などが含まれる）
+results/raw/

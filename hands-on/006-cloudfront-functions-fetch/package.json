@@ -1,0 +1,11 @@
+{
+  "name": "cloudfront-functions-fetch-hands-on",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "vitest run"
+  },
+  "devDependencies": {
+    "vitest": "^5.1.2"
+  }
+}

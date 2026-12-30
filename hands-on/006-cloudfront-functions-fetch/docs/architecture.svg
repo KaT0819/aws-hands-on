@@ -1,0 +1,98 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1620 1010" width="1620" height="1010" role="img" aria-labelledby="t d" font-family="'Hiragino Sans','Hiragino Kaku Gothic ProN','Noto Sans JP','Noto Sans CJK JP','Yu Gothic','Meiryo',sans-serif">
+<title id="t">契約の確認を CloudFront の入り口に置く構成</title>
+<desc id="d">1 つのディストリビューションに、確認なし、KeyValueStore で確認、cf.fetch() で確認の 3 つの方式をパスで分けて置く。契約中ならキャッシュのページを返し、契約切れと確認できない場合は案内ページを返す。cf.fetch() は OAC の署名つきで Lambda の関数 URL を呼び、Lambda は DynamoDB の契約の状態を読む。S3 と関数 URL を直接開く要求は拒否される。</desc>
+<defs>
+<marker id="ag" markerWidth="10" markerHeight="10" refX="9" refY="5" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#1a7f37"/></marker>
+<marker id="an" markerWidth="10" markerHeight="10" refX="9" refY="5" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#57606a"/></marker>
+<marker id="ar" markerWidth="10" markerHeight="10" refX="9" refY="5" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#cf222e"/></marker>
+</defs>
+<rect x="0" y="0" width="1620" height="1010" fill="#ffffff"/>
+<text x="40" y="52" font-size="24" font-weight="bold" fill="#1f2328" text-anchor="start">契約の確認を CloudFront の入り口に置く構成（ハンズオン 006）</text>
+<rect x="40" y="90" width="290" height="810" rx="10" fill="#f6f8fa" stroke="#57606a" stroke-width="2"/>
+<text x="60" y="125" font-size="20" font-weight="bold" fill="#1f2328" text-anchor="start">閲覧者と実行する PC</text>
+<rect x="420" y="90" width="680" height="810" rx="10" fill="#fff8f0" stroke="#d4730b" stroke-width="2"/>
+<text x="440" y="125" font-size="20" font-weight="bold" fill="#1f2328" text-anchor="start">CloudFront（閲覧者に近いエッジで動く）</text>
+<rect x="1200" y="90" width="380" height="810" rx="10" fill="#fff8f0" stroke="#d4730b" stroke-width="2"/>
+<text x="1220" y="125" font-size="20" font-weight="bold" fill="#1f2328" text-anchor="start">AWS（us-west-2 オレゴン）</text>
+<rect x="65" y="185" width="240" height="475" rx="10" fill="#ffffff" stroke="#57606a" stroke-width="2"/>
+<text x="185" y="225" font-size="18" font-weight="bold" fill="#1f2328" text-anchor="middle">閲覧者のブラウザ</text>
+<text x="185" y="257" font-size="14" font-weight="normal" fill="#1f2328" text-anchor="middle">ランダムな値の Cookie を持つ</text>
+<text x="185" y="279" font-size="13" font-weight="normal" fill="#1f2328" text-anchor="middle">（Secure・HttpOnly・SameSite）</text>
+<text x="185" y="440" font-size="14" font-weight="normal" fill="#1f2328" text-anchor="middle">ページはブラウザに残さない</text>
+<text x="185" y="462" font-size="13" font-weight="normal" fill="#1f2328" text-anchor="middle">（Cache-Control: no-store）</text>
+<rect x="65" y="725" width="240" height="130" rx="10" fill="#ffffff" stroke="#57606a" stroke-width="2"/>
+<text x="185" y="763" font-size="17" font-weight="bold" fill="#1f2328" text-anchor="middle">契約の書き換え</text>
+<text x="185" y="791" font-size="14" font-weight="normal" fill="#1f2328" text-anchor="middle">seed.py・contract.py</text>
+<text x="185" y="817" font-size="13" font-weight="normal" fill="#1f2328" text-anchor="middle">Cookie の値のハッシュ値で登録</text>
+<rect x="450" y="185" width="340" height="75" rx="10" fill="#ffffff" stroke="#57606a" stroke-width="2"/>
+<text x="470" y="215" font-size="16" font-weight="bold" fill="#1f2328" text-anchor="start">確認なし（/open/）</text>
+<text x="470" y="241" font-size="14" font-weight="normal" fill="#1f2328" text-anchor="start">関数を付けない</text>
+<rect x="450" y="310" width="340" height="140" rx="10" fill="#ddf4ff" stroke="#0969da" stroke-width="2"/>
+<text x="470" y="342" font-size="16" font-weight="bold" fill="#1f2328" text-anchor="start">cf.fetch() で確認（/fetch/）</text>
+<text x="470" y="370" font-size="14" font-weight="normal" fill="#1f2328" text-anchor="start">表示のたびに確認先へ問い合わせる</text>
+<text x="470" y="394" font-size="14" font-weight="normal" fill="#1f2328" text-anchor="start">問い合わせは 1 回だけ、1 秒で時間切れ</text>
+<text x="470" y="420" font-size="13" font-weight="normal" fill="#1f2328" text-anchor="start">（CloudFront Functions の関数）</text>
+<rect x="450" y="500" width="340" height="190" rx="10" fill="#ddf4ff" stroke="#0969da" stroke-width="2"/>
+<text x="470" y="532" font-size="16" font-weight="bold" fill="#1f2328" text-anchor="start">KeyValueStore で確認（/kvs/）</text>
+<text x="470" y="560" font-size="14" font-weight="normal" fill="#1f2328" text-anchor="start">エッジにある契約の状態を読む</text>
+<text x="470" y="584" font-size="13" font-weight="normal" fill="#1f2328" text-anchor="start">（CloudFront Functions の関数）</text>
+<rect x="470" y="605" width="300" height="68" rx="10" fill="#ffffff" stroke="#57606a" stroke-width="2"/>
+<text x="620" y="634" font-size="16" font-weight="bold" fill="#1f2328" text-anchor="middle">KeyValueStore</text>
+<text x="620" y="658" font-size="13" font-weight="normal" fill="#1f2328" text-anchor="middle">契約の状態（全エッジに配られる）</text>
+<rect x="900" y="185" width="170" height="505" rx="10" fill="#ffffff" stroke="#57606a" stroke-width="2"/>
+<text x="985" y="400" font-size="18" font-weight="bold" fill="#1f2328" text-anchor="middle">キャッシュ</text>
+<text x="985" y="430" font-size="13" font-weight="normal" fill="#1f2328" text-anchor="middle">Cookie をキーに入れず、</text>
+<text x="985" y="452" font-size="13" font-weight="normal" fill="#1f2328" text-anchor="middle">許可した全員で使う</text>
+<rect x="1230" y="195" width="310" height="110" rx="10" fill="#ffffff" stroke="#57606a" stroke-width="2"/>
+<text x="1385" y="235" font-size="17" font-weight="bold" fill="#1f2328" text-anchor="middle">Amazon S3</text>
+<text x="1385" y="262" font-size="14" font-weight="normal" fill="#1f2328" text-anchor="middle">レポートのページ（非公開）</text>
+<text x="1385" y="286" font-size="13" font-weight="normal" fill="#1f2328" text-anchor="middle">OAC の署名がある要求だけ許可</text>
+<rect x="1230" y="480" width="310" height="130" rx="10" fill="#ffffff" stroke="#57606a" stroke-width="2"/>
+<text x="1385" y="520" font-size="17" font-weight="bold" fill="#1f2328" text-anchor="middle">AWS Lambda（関数 URL）</text>
+<text x="1385" y="548" font-size="14" font-weight="normal" fill="#1f2328" text-anchor="middle">POST /v1/check</text>
+<text x="1385" y="574" font-size="13" font-weight="normal" fill="#1f2328" text-anchor="middle">OAC の署名がある要求だけ許可</text>
+<rect x="1230" y="740" width="310" height="100" rx="10" fill="#ffffff" stroke="#57606a" stroke-width="2"/>
+<text x="1385" y="782" font-size="17" font-weight="bold" fill="#1f2328" text-anchor="middle">Amazon DynamoDB</text>
+<text x="1385" y="810" font-size="14" font-weight="normal" fill="#1f2328" text-anchor="middle">契約の状態（強い整合性で読む）</text>
+<polyline points="305,222 448,222" fill="none" stroke="#57606a" stroke-width="2.5" marker-end="url(#an)"/>
+<text x="375" y="212" font-size="14" font-weight="normal" fill="#57606a" text-anchor="middle">開く</text>
+<polyline points="305,345 448,345" fill="none" stroke="#57606a" stroke-width="2.5" marker-end="url(#an)"/>
+<text x="375" y="335" font-size="14" font-weight="normal" fill="#57606a" text-anchor="middle">開く</text>
+<polyline points="305,535 448,535" fill="none" stroke="#57606a" stroke-width="2.5" marker-end="url(#an)"/>
+<text x="375" y="525" font-size="14" font-weight="normal" fill="#57606a" text-anchor="middle">開く</text>
+<polyline points="790,222 898,222" fill="none" stroke="#1a7f37" stroke-width="2.5" marker-end="url(#ag)"/>
+<text x="840" y="212" font-size="14" font-weight="bold" fill="#1a7f37" text-anchor="middle">通す</text>
+<polyline points="790,345 898,345" fill="none" stroke="#1a7f37" stroke-width="2.5" marker-end="url(#ag)"/>
+<text x="840" y="335" font-size="14" font-weight="bold" fill="#1a7f37" text-anchor="middle">契約中</text>
+<polyline points="790,535 898,535" fill="none" stroke="#1a7f37" stroke-width="2.5" marker-end="url(#ag)"/>
+<text x="826" y="525" font-size="14" font-weight="bold" fill="#1a7f37" text-anchor="middle">契約中</text>
+<polyline points="1070,250 1228,250" fill="none" stroke="#1a7f37" stroke-width="2.5" marker-end="url(#ag)"/>
+<text x="1148" y="240" font-size="13" font-weight="normal" fill="#1a7f37" text-anchor="middle">初回だけ読む</text>
+<polyline points="448,400 307,400" fill="none" stroke="#cf222e" stroke-width="2.5" stroke-dasharray="8 6" marker-end="url(#ar)"/>
+<circle cx="378" cy="400" r="13" fill="#ffffff" stroke="#cf222e" stroke-width="2.5"/><path d="M372,394 L384,406 M384,394 L372,406" stroke="#cf222e" stroke-width="3"/>
+<text x="375" y="432" font-size="12" font-weight="bold" fill="#cf222e" text-anchor="middle">契約切れ・</text>
+<text x="375" y="449" font-size="12" font-weight="bold" fill="#cf222e" text-anchor="middle">確認できない</text>
+<polyline points="448,585 307,585" fill="none" stroke="#cf222e" stroke-width="2.5" stroke-dasharray="8 6" marker-end="url(#ar)"/>
+<circle cx="378" cy="585" r="13" fill="#ffffff" stroke="#cf222e" stroke-width="2.5"/><path d="M372,579 L384,591 M384,579 L372,591" stroke="#cf222e" stroke-width="3"/>
+<text x="375" y="617" font-size="12" font-weight="bold" fill="#cf222e" text-anchor="middle">契約切れ</text>
+<polyline points="790,425 868,425 868,715 1150,715 1150,545 1228,545" fill="none" stroke="#57606a" stroke-width="2.5" marker-end="url(#an)"/>
+<text x="1010" y="738" font-size="14" font-weight="normal" fill="#57606a" text-anchor="middle">cf.fetch()（OAC で署名）</text>
+<polyline points="1385,610 1385,738" fill="none" stroke="#57606a" stroke-width="2.5" marker-end="url(#an)"/>
+<text x="1397" y="680" font-size="14" font-weight="normal" fill="#57606a" text-anchor="start">読み取り</text>
+<polyline points="305,770 355,770 355,640 468,640" fill="none" stroke="#57606a" stroke-width="2.5" marker-end="url(#an)"/>
+<text x="365" y="700" font-size="13" font-weight="normal" fill="#57606a" text-anchor="start">書き換え</text>
+<polyline points="185,855 185,878 1385,878 1385,842" fill="none" stroke="#57606a" stroke-width="2.5" marker-end="url(#an)"/>
+<text x="800" y="868" font-size="13" font-weight="normal" fill="#57606a" text-anchor="middle">書き換え</text>
+<polyline points="185,185 185,155 1560,155 1560,520 1542,520" fill="none" stroke="#cf222e" stroke-width="2.5" stroke-dasharray="8 6"/>
+<circle cx="1560" cy="400" r="13" fill="#ffffff" stroke="#cf222e" stroke-width="2.5"/><path d="M1554,394 L1566,406 M1566,394 L1554,406" stroke="#cf222e" stroke-width="3"/>
+<polyline points="1385,155 1385,195" fill="none" stroke="#cf222e" stroke-width="2.5" stroke-dasharray="8 6"/>
+<circle cx="1385" cy="175" r="13" fill="#ffffff" stroke="#cf222e" stroke-width="2.5"/><path d="M1379,169 L1391,181 M1391,169 L1379,181" stroke="#cf222e" stroke-width="3"/>
+<text x="1540" y="400" font-size="13" font-weight="bold" fill="#cf222e" text-anchor="end">直接開く要求は拒否</text>
+<polyline points="60,955 120,955" fill="none" stroke="#1a7f37" stroke-width="2.5" marker-end="url(#ag)"/>
+<text x="132" y="960" font-size="14" font-weight="normal" fill="#1f2328" text-anchor="start">許可された要求</text>
+<polyline points="290,955 350,955" fill="none" stroke="#cf222e" stroke-width="2.5" stroke-dasharray="8 6"/>
+<circle cx="320" cy="955" r="13" fill="#ffffff" stroke="#cf222e" stroke-width="2.5"/><path d="M314,949 L326,961 M326,949 L314,961" stroke="#cf222e" stroke-width="3"/>
+<text x="362" y="960" font-size="14" font-weight="normal" fill="#1f2328" text-anchor="start">拒否された要求と、案内ページの応答</text>
+<polyline points="660,955 720,955" fill="none" stroke="#57606a" stroke-width="2.5" marker-end="url(#an)"/>
+<text x="732" y="960" font-size="14" font-weight="normal" fill="#1f2328" text-anchor="start">要求・問い合わせ・書き換え</text>
+</svg>
