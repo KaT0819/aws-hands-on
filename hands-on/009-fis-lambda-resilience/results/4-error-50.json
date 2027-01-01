@@ -1,0 +1,103 @@
+{
+  "status": "completed",
+  "minutes": 3,
+  "action_seconds": 180.0,
+  "before": {
+    "none": {
+      "count": 16,
+      "ok": 16,
+      "shown": 16,
+      "ok_rate": 100.0,
+      "p50_ms": 119.3,
+      "p95_ms": 126.83,
+      "attempts_per_page": 1.0
+    },
+    "timeout": {
+      "count": 16,
+      "ok": 16,
+      "shown": 16,
+      "ok_rate": 100.0,
+      "p50_ms": 119.71,
+      "p95_ms": 123.52,
+      "attempts_per_page": 1.0
+    },
+    "retry": {
+      "count": 16,
+      "ok": 16,
+      "shown": 16,
+      "ok_rate": 100.0,
+      "p50_ms": 120.16,
+      "p95_ms": 126.09,
+      "attempts_per_page": 1.0
+    },
+    "fallback": {
+      "count": 16,
+      "ok": 16,
+      "shown": 16,
+      "ok_rate": 100.0,
+      "p50_ms": 119.71,
+      "p95_ms": 127.54,
+      "attempts_per_page": 1.0
+    },
+    "fallback-no-retry": {
+      "count": 16,
+      "ok": 16,
+      "shown": 16,
+      "ok_rate": 100.0,
+      "p50_ms": 120.15,
+      "p95_ms": 132.8,
+      "attempts_per_page": 1.0
+    }
+  },
+  "during": {
+    "retry": {
+      "count": 77,
+      "ok": 62,
+      "shown": 62,
+      "ok_rate": 80.5,
+      "p50_ms": 368.03,
+      "p95_ms": 744.65,
+      "attempts_per_page": 1.99
+    },
+    "fallback": {
+      "count": 76,
+      "ok": 76,
+      "shown": 71,
+      "ok_rate": 100.0,
+      "p50_ms": 361.08,
+      "p95_ms": 731.19,
+      "attempts_per_page": 1.82
+    },
+    "fallback-no-retry": {
+      "count": 76,
+      "ok": 76,
+      "shown": 35,
+      "ok_rate": 100.0,
+      "p50_ms": 119.92,
+      "p95_ms": 144.64,
+      "attempts_per_page": 1.0
+    },
+    "none": {
+      "count": 76,
+      "ok": 38,
+      "shown": 38,
+      "ok_rate": 50.0,
+      "p50_ms": 128.72,
+      "p95_ms": 160.33,
+      "attempts_per_page": 1.0
+    },
+    "timeout": {
+      "count": 76,
+      "ok": 44,
+      "shown": 44,
+      "ok_rate": 57.9,
+      "p50_ms": 141.23,
+      "p95_ms": 161.59,
+      "attempts_per_page": 1.0
+    }
+  },
+  "onset": {
+    "first_affected_s": 18.9
+  },
+  "recovery_s": 0
+}

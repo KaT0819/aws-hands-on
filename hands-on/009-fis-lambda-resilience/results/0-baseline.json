@@ -1,0 +1,49 @@
+{
+  "before": {
+    "none": {
+      "count": 30,
+      "ok": 30,
+      "shown": 30,
+      "ok_rate": 100.0,
+      "p50_ms": 119.85,
+      "p95_ms": 127.94,
+      "attempts_per_page": 1.0
+    },
+    "timeout": {
+      "count": 30,
+      "ok": 30,
+      "shown": 30,
+      "ok_rate": 100.0,
+      "p50_ms": 120.34,
+      "p95_ms": 127.42,
+      "attempts_per_page": 1.0
+    },
+    "retry": {
+      "count": 30,
+      "ok": 30,
+      "shown": 30,
+      "ok_rate": 100.0,
+      "p50_ms": 119.9,
+      "p95_ms": 125.53,
+      "attempts_per_page": 1.0
+    },
+    "fallback": {
+      "count": 30,
+      "ok": 30,
+      "shown": 30,
+      "ok_rate": 100.0,
+      "p50_ms": 120.25,
+      "p95_ms": 127.02,
+      "attempts_per_page": 1.0
+    },
+    "fallback-no-retry": {
+      "count": 29,
+      "ok": 29,
+      "shown": 29,
+      "ok_rate": 100.0,
+      "p50_ms": 119.71,
+      "p95_ms": 123.07,
+      "attempts_per_page": 1.0
+    }
+  }
+}

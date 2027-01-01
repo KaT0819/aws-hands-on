@@ -1,0 +1,22 @@
+{
+  "before": {
+    "fallback-retry-errors": {
+      "count": 35,
+      "ok": 35,
+      "shown": 35,
+      "ok_rate": 100.0,
+      "p50_ms": 118.26,
+      "p95_ms": 125.78,
+      "attempts_per_page": 1.0
+    },
+    "none": {
+      "count": 35,
+      "ok": 35,
+      "shown": 35,
+      "ok_rate": 100.0,
+      "p50_ms": 118.95,
+      "p95_ms": 129.27,
+      "attempts_per_page": 1.0
+    }
+  }
+}
