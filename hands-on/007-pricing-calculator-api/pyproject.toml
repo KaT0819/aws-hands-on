@@ -1,0 +1,16 @@
+# このハンズオンの Python の環境（uv で管理する）と、pytest の設定。
+[project]
+name = "pricing-calculator-api-hands-on"
+version = "0.1.0"
+description = "Terraform の変更の月額を、Pricing Calculator の API で作る前に見積もるハンズオン"
+requires-python = ">=3.15"
+# boto3 は、見積もりの API（GetUsageLinesEstimatedCost）の呼び出しに使う。
+dependencies = ["boto3>=1.45.11,<2"]
+
+[dependency-groups]
+# 試験は AWS を呼ばない。API の応答は、botocore の Stubber で差し替える。
+dev = ["pytest>=8,<10"]
+
+[tool.pytest.ini_options]
+# 試験を探す場所。.venv と sample/.terraform を探さないようにする。
+testpaths = ["tests"]

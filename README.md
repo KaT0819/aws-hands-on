@@ -10,6 +10,7 @@ AWS の新しいサービスと機能を、実際に動かして確かめるた�
 | 002 | [Strands Box でエージェントをサンドボックスの中で動かす](hands-on/002-strands-box-agentcore/) | Amazon Bedrock AgentCore、Strands Box（プレビュー） | 確認済み（ローカル実行での拒否、許可後の成功、デプロイ先の成功と拒否、拒否のログ）。リソースは削除済み |
 | 003 | [IAM のエージェント ID で、同じ IAM ロールのエージェントを見分ける](hands-on/003-iam-agent-identity/) | AWS IAM（Agent and workload identity、プレビュー）、Amazon Bedrock AgentCore Runtime | 確認済み（同じロールの 2 つの Runtime の許可と拒否、ID なしの認証情報の拒否、CloudTrail の記録）。リソースは削除済み |
 | 004 | [AgentCore の時系列ポリシーで、操作の履歴に基づいて許可と拒否を決める](hands-on/004-agentcore-temporal-policy/) | Amazon Bedrock AgentCore（Gateway、Policy） | 確認済み（承認の前の支払いの拒否、承認のあとの許可、別の請求と 2 回目の支払いの拒否、セッション ID を変えた場合の拒否）。リソースは削除済み |
+| 007 | [Pricing Calculator の API で、Terraform の変更の月額を作る前に計算する](hands-on/007-pricing-calculator-api/) | AWS Pricing Calculator（`GetUsageLinesEstimatedCost`）、Terraform | 確認済み（公開の料金表との比較、上限を超える変更の停止、計算できない項目がある変更の停止）。見本のリソースは作らない。PR のチェック用の IAM ロールは削除済み |
 
 ## 構成
 
