@@ -1,0 +1,114 @@
+# Terraform の変更の月額を PR の段階で見積もり、上限を超えるか、計算できない項目があれば失敗にする。
+# 対象: hands-on/007-pricing-calculator-api の見本（sample/）。リソースは作らない。
+name: 007-cost-gate
+
+on:
+  pull_request:
+    # 見本、使用量、対応表のどれかが変わった PR だけで動かす。
+    paths:
+      - hands-on/007-pricing-calculator-api/**
+      - .github/workflows/007-cost-gate.yml
+
+# ジョブごとに必要な権限だけを渡す。
+permissions: {}
+
+jobs:
+  estimate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      # AWS の一時的な認証情報と交換するトークン（OIDC）を発行できるようにする。
+      id-token: write
+    defaults:
+      run:
+        # bash を指定すると pipefail が有効になり、パイプの途中の失敗も検出できる。
+        shell: bash
+        working-directory: hands-on/007-pricing-calculator-api
+    env:
+      # 1 か月の上限（USD）
+      LIMIT_USD: "10"
+    steps:
+      # 外部の Action は、あとから中身が変わらないように、コミットの SHA で指定する。
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      # ロールを登録していないリポジトリと、シークレットが渡らないフォークからの PR では、見積もりができない。
+      # 成功の表示だけを見て「上限以下だった」と読み違えないように、見積もっていないことを表示する。
+      - name: ロールの設定があるかを確かめる
+        id: role
+        env:
+          ROLE_ARN: ${{ secrets.COST_GATE_ROLE_ARN }}
+        run: |
+          if [ -n "$ROLE_ARN" ]; then
+            echo "ready=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "ready=false" >> "$GITHUB_OUTPUT"
+            message="シークレット COST_GATE_ROLE_ARN がないため、月額の見積もりをしていません。上限以下かどうかは確かめていません。"
+            echo "::warning title=見積もりをしていません::$message"
+            echo "$message" >> "$GITHUB_STEP_SUMMARY"
+          fi
+
+      - uses: hashicorp/setup-terraform@dfe3c3f87815947d99a8997f908cb6525fc44e9e # v4.0.1
+        if: steps.role.outputs.ready == 'true'
+        with:
+          terraform_version: 1.17.3
+          # JSON の出力に、ほかの文字が混ざらないようにする。
+          terraform_wrapper: false
+
+      # AWS の認証情報を受け取る前に、計画を作る。計画には認証情報がいらない。
+      - name: 計画の JSON を作る
+        if: steps.role.outputs.ready == 'true'
+        run: |
+          mkdir -p .plan
+          terraform -chdir=sample init -input=false -lockfile=readonly
+          terraform -chdir=sample plan -input=false -out=../.plan/pr.tfplan
+          terraform -chdir=sample show -json ../.plan/pr.tfplan > .plan/pr.json
+
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        if: steps.role.outputs.ready == 'true'
+        with:
+          version: 0.13.5
+          enable-cache: false
+
+      - name: Python の環境を作る
+        if: steps.role.outputs.ready == 'true'
+        run: uv sync --locked --no-dev
+
+      # アクセスキーは登録せず、この実行の間だけ使える認証情報を受け取る。
+      # aws-actions/configure-aws-credentials は、ロールの固有 ID（AROA で始まる値）をログに出す。
+      # 固有 ID からはアカウント ID を計算できるため、公開のリポジトリでも使えるように、AWS CLI で受け取る。
+      - name: 月額を見積もり、上限と比べる
+        if: steps.role.outputs.ready == 'true'
+        env:
+          ROLE_ARN: ${{ secrets.COST_GATE_ROLE_ARN }}
+          AWS_REGION: us-east-1
+        run: |
+          # エラー文に ARN が入っても、アカウント ID がログに出ないようにする。
+          echo "::add-mask::$(cut -d: -f5 <<< "$ROLE_ARN")"
+
+          # GitHub が発行するトークンを受け取る。
+          token=$(curl -sSf -H "Authorization: bearer $ACTIONS_ID_TOKEN_REQUEST_TOKEN" \
+            "$ACTIONS_ID_TOKEN_REQUEST_URL&audience=sts.amazonaws.com" | jq -r .value)
+          echo "::add-mask::$token"
+
+          # トークンを、ロールの認証情報と交換する。期限は、指定できる最短の 15 分にする。
+          # 応答にはロールの固有 ID も入るため、使う 3 つの値だけを取り出す。
+          credentials=$(aws sts assume-role-with-web-identity --role-arn "$ROLE_ARN" \
+            --role-session-name cost-gate --web-identity-token "$token" --duration-seconds 900 \
+            --query 'Credentials.[AccessKeyId,SecretAccessKey,SessionToken]' --output text)
+          read -r AWS_ACCESS_KEY_ID AWS_SECRET_ACCESS_KEY AWS_SESSION_TOKEN <<< "$credentials"
+          for value in "$AWS_ACCESS_KEY_ID" "$AWS_SECRET_ACCESS_KEY" "$AWS_SESSION_TOKEN"; do
+            echo "::add-mask::$value"
+          done
+          export AWS_ACCESS_KEY_ID AWS_SECRET_ACCESS_KEY AWS_SESSION_TOKEN
+
+          # 結果の表を、ログと、実行の概要のページの両方に出す。
+          printf '## 月額の見積もり\n\n```text\n' >> "$GITHUB_STEP_SUMMARY"
+          code=0
+          uv run --no-sync python estimate_plan.py --plan .plan/pr.json --limit "$LIMIT_USD" \
+            | tee -a "$GITHUB_STEP_SUMMARY" || code=$?
+          printf '```\n' >> "$GITHUB_STEP_SUMMARY"
+          # 0 は通過、1 は停止、2 は見積もりができなかった。0 以外なら、PR のチェックが失敗になる。
+          exit "$code"

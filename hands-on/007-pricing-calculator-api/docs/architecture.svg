@@ -1,0 +1,116 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1620 960" width="1620" height="960" role="img" aria-labelledby="t d" font-family="'Hiragino Sans','Hiragino Kaku Gothic ProN','Noto Sans JP','Noto Sans CJK JP','Yu Gothic','Meiryo',sans-serif">
+<title id="t">Terraform の変更の月額を、作る前に見積もって止める構成</title>
+<desc id="d">実行する PC か GitHub Actions で、見本の Terraform から計画の JSON を作る。estimate_plan.py が、計画と、人間が決めた使用量（usage.toml）から料金の項目の一覧を作り、Pricing Calculator の API に渡す。合計が上限以下で、計算できない項目がなければ通過し、上限を超えるか、計算できない項目があれば停止する。compare_price_list.py は、API の額を公開の料金表と比べる。</desc>
+<defs>
+<marker id="ag" markerWidth="10" markerHeight="10" refX="9" refY="5" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#1a7f37"/></marker>
+<marker id="an" markerWidth="10" markerHeight="10" refX="9" refY="5" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#57606a"/></marker>
+</defs>
+<rect x="0" y="0" width="1620" height="960" fill="#ffffff"/>
+<text x="40" y="52" font-size="24" font-weight="bold" fill="#1f2328" text-anchor="start">Terraform の変更の月額を、作る前に見積もって止める構成（ハンズオン 007）</text>
+<rect x="40" y="90" width="1060" height="790" rx="10" fill="#f6f8fa" stroke="#57606a" stroke-width="2"/>
+<text x="60" y="125" font-size="20" font-weight="bold" fill="#1f2328" text-anchor="start">実行する PC、または GitHub Actions（PR のチェック）</text>
+<rect x="65" y="150" width="310" height="190" rx="10" fill="#ffffff" stroke="#57606a" stroke-width="2"/>
+<text x="85" y="188" font-size="17" font-weight="bold" fill="#1f2328" text-anchor="start">見本の Terraform（sample/）</text>
+<text x="85" y="218" font-size="14" font-weight="normal" fill="#1f2328" text-anchor="start">(a) ふだんの構成</text>
+<text x="85" y="238" font-size="13" font-weight="normal" fill="#57606a" text-anchor="start">Lambda、DynamoDB、S3、ログ</text>
+<text x="85" y="264" font-size="14" font-weight="normal" fill="#1f2328" text-anchor="start">(b) NAT ゲートウェイと RDS を足した変更</text>
+<text x="85" y="290" font-size="14" font-weight="normal" fill="#1f2328" text-anchor="start">(c) 対応表にない Kinesis を足した変更</text>
+<text x="85" y="320" font-size="13" font-weight="normal" fill="#57606a" text-anchor="start">どれも計画を作るだけで、リソースは作らない</text>
+<rect x="425" y="150" width="270" height="190" rx="10" fill="#ffffff" stroke="#57606a" stroke-width="2"/>
+<text x="445" y="188" font-size="18" font-weight="bold" fill="#1f2328" text-anchor="start">terraform plan</text>
+<text x="445" y="218" font-size="14" font-weight="normal" fill="#1f2328" text-anchor="start">認証情報なしで計画を作る</text>
+<text x="445" y="252" font-size="14" font-weight="normal" fill="#cf222e" text-anchor="start">apply は実行しない</text>
+<rect x="775" y="150" width="300" height="190" rx="10" fill="#ffffff" stroke="#57606a" stroke-width="2"/>
+<text x="795" y="188" font-size="18" font-weight="bold" fill="#1f2328" text-anchor="start">計画の JSON</text>
+<text x="795" y="218" font-size="14" font-weight="normal" fill="#1f2328" text-anchor="start">terraform show -json の出力</text>
+<text x="795" y="248" font-size="14" font-weight="normal" fill="#1f2328" text-anchor="start">変更のあとに残るリソースと、</text>
+<text x="795" y="269" font-size="14" font-weight="normal" fill="#1f2328" text-anchor="start">その設定が入っている</text>
+<polyline points="375,245 423,245" fill="none" stroke="#57606a" stroke-width="2.5" marker-end="url(#an)"/>
+<polyline points="695,245 773,245" fill="none" stroke="#57606a" stroke-width="2.5" marker-end="url(#an)"/>
+<rect x="65" y="400" width="310" height="210" rx="10" fill="#fff8c5" stroke="#9a6700" stroke-width="2"/>
+<text x="85" y="438" font-size="18" font-weight="bold" fill="#1f2328" text-anchor="start">usage.toml</text>
+<text x="85" y="468" font-size="14" font-weight="normal" fill="#1f2328" text-anchor="start">計画に含まれない、1 か月の使用量</text>
+<text x="85" y="494" font-size="14" font-weight="normal" fill="#1f2328" text-anchor="start">リクエスト数、保存量、転送量など</text>
+<text x="85" y="532" font-size="14" font-weight="bold" fill="#9a6700" text-anchor="start">人間が決めて、変更と一緒に確認する</text>
+<text x="85" y="566" font-size="13" font-weight="normal" fill="#57606a" text-anchor="start">書き忘れは 0 とみなさず、</text>
+<text x="85" y="586" font-size="13" font-weight="normal" fill="#57606a" text-anchor="start">計算できない項目として扱う</text>
+<rect x="425" y="400" width="650" height="210" rx="10" fill="#ddf4ff" stroke="#0969da" stroke-width="2"/>
+<text x="445" y="436" font-size="18" font-weight="bold" fill="#1f2328" text-anchor="start">estimate_plan.py</text>
+<rect x="445" y="455" width="195" height="135" rx="8" fill="#ffffff" stroke="#0969da" stroke-width="1.5"/>
+<text x="459" y="483" font-size="15" font-weight="bold" fill="#1f2328" text-anchor="start">1. リソースを分ける</text>
+<text x="459" y="512" font-size="13" font-weight="normal" fill="#1f2328" text-anchor="start">計算する</text>
+<text x="459" y="536" font-size="13" font-weight="normal" fill="#1f2328" text-anchor="start">料金がかからない</text>
+<text x="459" y="560" font-size="13" font-weight="normal" fill="#1f2328" text-anchor="start">計算できない</text>
+<rect x="652" y="455" width="195" height="135" rx="8" fill="#ffffff" stroke="#0969da" stroke-width="1.5"/>
+<text x="666" y="483" font-size="15" font-weight="bold" fill="#1f2328" text-anchor="start">2. 使用量の行にする</text>
+<text x="666" y="512" font-size="13" font-weight="normal" fill="#1f2328" text-anchor="start">項目名と量に置き換える</text>
+<text x="666" y="536" font-size="13" font-weight="normal" fill="#1f2328" text-anchor="start">単価の段階をまたぐ量は、</text>
+<text x="666" y="560" font-size="13" font-weight="normal" fill="#1f2328" text-anchor="start">段階ごとに分けて渡す</text>
+<rect x="859" y="455" width="196" height="135" rx="8" fill="#ffffff" stroke="#0969da" stroke-width="1.5"/>
+<text x="873" y="483" font-size="15" font-weight="bold" fill="#1f2328" text-anchor="start">3. 判定する</text>
+<text x="873" y="512" font-size="13" font-weight="normal" fill="#1f2328" text-anchor="start">計算できない項目がある</text>
+<text x="873" y="536" font-size="13" font-weight="normal" fill="#1f2328" text-anchor="start">または</text>
+<text x="873" y="560" font-size="13" font-weight="normal" fill="#1f2328" text-anchor="start">合計が上限を超えたら停止</text>
+<polyline points="375,505 423,505" fill="none" stroke="#57606a" stroke-width="2.5" marker-end="url(#an)"/>
+<polyline points="925,340 925,398" fill="none" stroke="#57606a" stroke-width="2.5" marker-end="url(#an)"/>
+<rect x="65" y="690" width="310" height="150" rx="10" fill="#dafbe1" stroke="#1a7f37" stroke-width="2"/>
+<text x="220" y="726" font-size="17" font-weight="bold" fill="#1f2328" text-anchor="middle">通過（終了コード 0）</text>
+<text x="220" y="760" font-size="15" font-weight="normal" fill="#1f2328" text-anchor="middle">(a) 1 か月 1.47 USD</text>
+<text x="220" y="792" font-size="13" font-weight="normal" fill="#1a7f37" text-anchor="middle">上限 10 USD 以下で、</text>
+<text x="220" y="812" font-size="13" font-weight="normal" fill="#1a7f37" text-anchor="middle">計算できない項目がない</text>
+<rect x="425" y="690" width="310" height="150" rx="10" fill="#ffebe9" stroke="#cf222e" stroke-width="2"/>
+<text x="580" y="726" font-size="17" font-weight="bold" fill="#1f2328" text-anchor="middle">停止（終了コード 1）</text>
+<text x="580" y="760" font-size="15" font-weight="normal" fill="#1f2328" text-anchor="middle">(b) 1 か月 52.80 USD</text>
+<text x="580" y="785" font-size="15" font-weight="normal" fill="#1f2328" text-anchor="middle">(c) 計算できない項目が 1 件</text>
+<text x="580" y="815" font-size="13" font-weight="normal" fill="#cf222e" text-anchor="middle">上限を超えた、または計算できない</text>
+<rect x="775" y="690" width="300" height="150" rx="10" fill="#ffffff" stroke="#57606a" stroke-width="2"/>
+<text x="795" y="726" font-size="17" font-weight="bold" fill="#1f2328" text-anchor="start">compare_price_list.py</text>
+<text x="795" y="758" font-size="14" font-weight="normal" fill="#1f2328" text-anchor="start">API の額を、料金表の単価から</text>
+<text x="795" y="779" font-size="14" font-weight="normal" fill="#1f2328" text-anchor="start">計算した額と、行ごとに比べる</text>
+<text x="795" y="812" font-size="13" font-weight="normal" fill="#57606a" text-anchor="start">（検算。判定には使わない）</text>
+<polyline points="470,610 470,650 220,650 220,688" fill="none" stroke="#1a7f37" stroke-width="2.5" marker-end="url(#ag)"/>
+<text x="345" y="642" font-size="14" font-weight="bold" fill="#1a7f37" text-anchor="middle">通過</text>
+<polyline points="580,610 580,690" fill="none" stroke="#cf222e" stroke-width="2.5" stroke-dasharray="8 6"/>
+<circle cx="580" cy="650" r="13" fill="#ffffff" stroke="#cf222e" stroke-width="2.5"/><path d="M574,644 L586,656 M586,644 L574,656" stroke="#cf222e" stroke-width="3"/>
+<text x="602" y="655" font-size="14" font-weight="bold" fill="#cf222e" text-anchor="start">停止</text>
+<polyline points="925,610 925,688" fill="none" stroke="#57606a" stroke-width="2.5" marker-end="url(#an)"/>
+<text x="937" y="655" font-size="14" font-weight="normal" fill="#57606a" text-anchor="start">API の額</text>
+<rect x="1160" y="90" width="420" height="530" rx="10" fill="#fff8f0" stroke="#d4730b" stroke-width="2"/>
+<text x="1180" y="125" font-size="20" font-weight="bold" fill="#1f2328" text-anchor="start">AWS（Pricing Calculator の API）</text>
+<rect x="1190" y="150" width="360" height="190" rx="10" fill="#ffffff" stroke="#57606a" stroke-width="2"/>
+<text x="1210" y="188" font-size="17" font-weight="bold" fill="#1f2328" text-anchor="start">GetUsageLinesEstimatedCost</text>
+<text x="1210" y="220" font-size="14" font-weight="normal" fill="#1f2328" text-anchor="start">料金の項目と量の一覧を受け取り、</text>
+<text x="1210" y="241" font-size="14" font-weight="normal" fill="#1f2328" text-anchor="start">見積もりを返す</text>
+<text x="1210" y="273" font-size="13" font-weight="normal" fill="#57606a" text-anchor="start">1 回に 500 行まで。料金はかからない</text>
+<text x="1210" y="295" font-size="13" font-weight="normal" fill="#57606a" text-anchor="start">送信先は us-east-1 の 1 か所</text>
+<text x="1210" y="317" font-size="13" font-weight="normal" fill="#57606a" text-anchor="start">見積もりの対象はオレゴン（us-west-2）</text>
+<rect x="1190" y="400" width="360" height="210" rx="10" fill="#ffffff" stroke="#57606a" stroke-width="2"/>
+<text x="1210" y="438" font-size="17" font-weight="bold" fill="#1f2328" text-anchor="start">応答（HTTP 200）</text>
+<text x="1210" y="470" font-size="14" font-weight="bold" fill="#0550ae" text-anchor="start">lineItems</text>
+<text x="1300" y="470" font-size="14" font-weight="normal" fill="#1f2328" text-anchor="start">計算できた行と、その額</text>
+<text x="1210" y="502" font-size="14" font-weight="bold" fill="#0550ae" text-anchor="start">errors</text>
+<text x="1300" y="502" font-size="14" font-weight="normal" fill="#1f2328" text-anchor="start">計算できなかった行と理由</text>
+<text x="1210" y="534" font-size="14" font-weight="bold" fill="#0550ae" text-anchor="start">totalCost</text>
+<text x="1300" y="534" font-size="14" font-weight="normal" fill="#1f2328" text-anchor="start">計算できた行だけの合計</text>
+<text x="1210" y="576" font-size="13" font-weight="normal" fill="#cf222e" text-anchor="start">計算できない行があっても、</text>
+<text x="1210" y="595" font-size="13" font-weight="normal" fill="#cf222e" text-anchor="start">通信は成功し、合計が返る</text>
+<polyline points="1075,440 1130,440 1130,245 1188,245" fill="none" stroke="#57606a" stroke-width="2.5" marker-end="url(#an)"/>
+<text x="1131" y="232" font-size="13" font-weight="normal" fill="#57606a" text-anchor="middle">要求</text>
+<polyline points="1370,340 1370,398" fill="none" stroke="#57606a" stroke-width="2.5" marker-end="url(#an)"/>
+<polyline points="1190,540 1077,540" fill="none" stroke="#57606a" stroke-width="2.5" marker-end="url(#an)"/>
+<text x="1131" y="530" font-size="13" font-weight="normal" fill="#57606a" text-anchor="middle">結果</text>
+<rect x="1160" y="645" width="420" height="235" rx="10" fill="#f6f8fa" stroke="#57606a" stroke-width="2"/>
+<text x="1180" y="680" font-size="20" font-weight="bold" fill="#1f2328" text-anchor="start">インターネット</text>
+<rect x="1190" y="700" width="360" height="130" rx="10" fill="#ffffff" stroke="#57606a" stroke-width="2"/>
+<text x="1210" y="738" font-size="17" font-weight="bold" fill="#1f2328" text-anchor="start">公開の料金表（CSV）</text>
+<text x="1210" y="770" font-size="14" font-weight="normal" fill="#1f2328" text-anchor="start">サービスとリージョンごとの単価と段階</text>
+<text x="1210" y="800" font-size="13" font-weight="normal" fill="#57606a" text-anchor="start">認証なしで取得できる</text>
+<polyline points="1190,765 1077,765" fill="none" stroke="#57606a" stroke-width="2.5" marker-end="url(#an)"/>
+<polyline points="60,925 120,925" fill="none" stroke="#1a7f37" stroke-width="2.5" marker-end="url(#ag)"/>
+<text x="132" y="930" font-size="14" font-weight="normal" fill="#1f2328" text-anchor="start">通る場合</text>
+<polyline points="260,925 320,925" fill="none" stroke="#cf222e" stroke-width="2.5" stroke-dasharray="8 6"/>
+<circle cx="290" cy="925" r="13" fill="#ffffff" stroke="#cf222e" stroke-width="2.5"/><path d="M284,919 L296,931 M296,919 L284,931" stroke="#cf222e" stroke-width="3"/>
+<text x="332" y="930" font-size="14" font-weight="normal" fill="#1f2328" text-anchor="start">止まる場合</text>
+<polyline points="480,925 540,925" fill="none" stroke="#57606a" stroke-width="2.5" marker-end="url(#an)"/>
+<text x="552" y="930" font-size="14" font-weight="normal" fill="#1f2328" text-anchor="start">データの流れ</text>
+</svg>
