@@ -16,7 +16,7 @@ variable "name_prefix" {
 variable "add_nat_and_rds" {
   description = "NAT ゲートウェイと RDS を足すかどうか"
   type        = bool
-  default     = false
+  default     = true
 }
 
 # true: Kinesis のストリームを足した変更。見積もりの対応表にないリソースが、計画に入った場合の例。
