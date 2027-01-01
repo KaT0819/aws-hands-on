@@ -1,0 +1,3 @@
+# テストは AWS を呼ばない。boto3 は、run_rollout.py を import するために入れる。
+boto3>=1.45,<2
+pytest>=9,<10
