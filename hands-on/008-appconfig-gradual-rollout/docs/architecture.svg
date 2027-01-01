@@ -1,0 +1,102 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1620 960" width="1620" height="960" role="img" aria-labelledby="t d" font-family="'Hiragino Sans','Hiragino Kaku Gothic ProN','Noto Sans JP','Noto Sans CJK JP','Yu Gothic','Meiryo',sans-serif">
+<title id="t">AppConfig で新しい割引を少しずつ公開し、エラーが増えたら自動で戻す構成</title>
+<desc id="d">実行する PC から、AppConfig の公開を始め、100 人分の注文を Lambda の関数に送る。関数は、同じ実行環境で動く AppConfig Agent から、人の ID ごとに新旧どちらかの設定を受け取る。ゲストの割引率がない設定では、ゲストの注文がエラーになる。CloudWatch のアラームが ALARM になると、AppConfig が設定を前の版に戻す。</desc>
+<defs>
+<marker id="ag" markerWidth="10" markerHeight="10" refX="9" refY="5" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#1a7f37"/></marker>
+<marker id="ar" markerWidth="10" markerHeight="10" refX="9" refY="5" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#cf222e"/></marker>
+<marker id="an" markerWidth="10" markerHeight="10" refX="9" refY="5" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#57606a"/></marker>
+</defs>
+<rect x="0" y="0" width="1620" height="960" fill="#ffffff"/>
+<text x="40" y="52" font-size="24" font-weight="bold" fill="#1f2328" text-anchor="start">AppConfig で新しい割引を少しずつ公開し、エラーが増えたら自動で戻す構成（ハンズオン 008）</text>
+<rect x="40" y="90" width="360" height="790" rx="10" fill="#f6f8fa" stroke="#57606a" stroke-width="2"/>
+<text x="60" y="125" font-size="20" font-weight="bold" fill="#1f2328" text-anchor="start">実行する PC</text>
+<rect x="480" y="90" width="1100" height="790" rx="10" fill="#fff8f0" stroke="#d4730b" stroke-width="2"/>
+<text x="500" y="125" font-size="20" font-weight="bold" fill="#1f2328" text-anchor="start">AWS（us-west-2 オレゴン）</text>
+<rect x="60" y="180" width="320" height="150" rx="10" fill="#ffffff" stroke="#57606a" stroke-width="2"/>
+<text x="85" y="215" font-size="18" font-weight="bold" fill="#1f2328" text-anchor="start">公開を始める</text>
+<text x="85" y="245" font-size="14" font-weight="normal" fill="#1f2328" text-anchor="start">run_rollout.py deploy</text>
+<text x="85" y="270" font-size="14" font-weight="normal" fill="#1f2328" text-anchor="start">設定の版と、公開の戦略を選ぶ</text>
+<text x="85" y="295" font-size="14" font-weight="normal" fill="#1f2328" text-anchor="start">進み具合とアラームを 5 秒ごとに記録</text>
+<rect x="60" y="560" width="320" height="250" rx="10" fill="#ffffff" stroke="#57606a" stroke-width="2"/>
+<text x="85" y="595" font-size="18" font-weight="bold" fill="#1f2328" text-anchor="start">100 人分の注文</text>
+<text x="85" y="625" font-size="14" font-weight="normal" fill="#1f2328" text-anchor="start">run_rollout.py が 4 件ずつ同時に送る</text>
+<rect x="80" y="645" width="280" height="40" rx="6" fill="#f6f8fa" stroke="#57606a" stroke-width="1.5"/>
+<text x="105" y="671" font-size="14" font-weight="bold" fill="#1f2328" text-anchor="start">ゴールド</text>
+<text x="345" y="671" font-size="14" font-weight="normal" fill="#1f2328" text-anchor="end">20 人</text>
+<rect x="80" y="695" width="280" height="40" rx="6" fill="#f6f8fa" stroke="#57606a" stroke-width="1.5"/>
+<text x="105" y="721" font-size="14" font-weight="bold" fill="#1f2328" text-anchor="start">シルバー</text>
+<text x="345" y="721" font-size="14" font-weight="normal" fill="#1f2328" text-anchor="end">50 人</text>
+<rect x="80" y="745" width="280" height="40" rx="6" fill="#ffebe9" stroke="#cf222e" stroke-width="1.5"/>
+<text x="105" y="771" font-size="14" font-weight="bold" fill="#cf222e" text-anchor="start">ゲスト</text>
+<text x="345" y="771" font-size="14" font-weight="normal" fill="#cf222e" text-anchor="end">30 人</text>
+<rect x="510" y="150" width="640" height="290" rx="10" fill="#ffffff" stroke="#57606a" stroke-width="2"/>
+<text x="530" y="185" font-size="18" font-weight="bold" fill="#1f2328" text-anchor="start">AWS AppConfig</text>
+<text x="530" y="209" font-size="13" font-weight="normal" fill="#1f2328" text-anchor="start">アプリケーション hands-on-008-shop、環境 prod</text>
+<rect x="530" y="230" width="250" height="52" rx="6" fill="#f6f8fa" stroke="#57606a" stroke-width="1.5"/>
+<text x="545" y="262" font-size="14" font-weight="bold" fill="#1f2328" text-anchor="start">版 1</text>
+<text x="592" y="262" font-size="13" font-weight="normal" fill="#1f2328" text-anchor="start">新しい計算はオフ</text>
+<rect x="530" y="294" width="250" height="52" rx="6" fill="#ffebe9" stroke="#cf222e" stroke-width="1.5"/>
+<text x="545" y="326" font-size="14" font-weight="bold" fill="#1f2328" text-anchor="start">版 2</text>
+<text x="592" y="326" font-size="13" font-weight="normal" fill="#1f2328" text-anchor="start">ゲストの割引率がない</text>
+<rect x="530" y="358" width="250" height="52" rx="6" fill="#dafbe1" stroke="#1a7f37" stroke-width="1.5"/>
+<text x="545" y="390" font-size="14" font-weight="bold" fill="#1f2328" text-anchor="start">版 3</text>
+<text x="592" y="390" font-size="13" font-weight="normal" fill="#1f2328" text-anchor="start">割引率を足して直した</text>
+<rect x="830" y="230" width="295" height="180" rx="6" fill="#f6f8fa" stroke="#57606a" stroke-width="1.5"/>
+<text x="850" y="260" font-size="15" font-weight="bold" fill="#1f2328" text-anchor="start">公開の戦略（少しずつ）</text>
+<text x="850" y="290" font-size="14" font-weight="normal" fill="#1f2328" text-anchor="start">10% から、倍ずつ増やす</text>
+<text x="850" y="315" font-size="14" font-weight="normal" fill="#1f2328" text-anchor="start">10 分で 100% に達する</text>
+<text x="850" y="340" font-size="14" font-weight="normal" fill="#1f2328" text-anchor="start">そのあと 5 分、アラームを見張る</text>
+<text x="850" y="380" font-size="13" font-weight="bold" fill="#cf222e" text-anchor="start">途中で ALARM になれば、前の版へ</text>
+<text x="850" y="399" font-size="13" font-weight="bold" fill="#cf222e" text-anchor="start">戻す</text>
+<polyline points="780,320 828,320" fill="none" stroke="#57606a" stroke-width="2.5" marker-end="url(#an)"/>
+<rect x="510" y="530" width="640" height="292" rx="10" fill="#ffffff" stroke="#57606a" stroke-width="2"/>
+<text x="530" y="565" font-size="18" font-weight="bold" fill="#1f2328" text-anchor="start">AWS Lambda（注文の計算）</text>
+<text x="530" y="589" font-size="13" font-weight="normal" fill="#1f2328" text-anchor="start">最大 4 つの実行環境。それぞれに AppConfig Agent が 1 つ動く</text>
+<rect x="530" y="605" width="600" height="203" rx="10" fill="#ddf4ff" stroke="#0969da" stroke-width="2" stroke-dasharray="6 4"/>
+<text x="550" y="634" font-size="15" font-weight="bold" fill="#1f2328" text-anchor="start">実行環境</text>
+<rect x="550" y="655" width="230" height="140" rx="10" fill="#ffffff" stroke="#0969da" stroke-width="2"/>
+<text x="665" y="690" font-size="16" font-weight="bold" fill="#1f2328" text-anchor="middle">関数</text>
+<text x="665" y="718" font-size="13" font-weight="normal" fill="#1f2328" text-anchor="middle">オフ：一律 3% を引く</text>
+<text x="665" y="742" font-size="13" font-weight="normal" fill="#1f2328" text-anchor="middle">オン：ランク別に引く</text>
+<text x="665" y="772" font-size="12" font-weight="normal" fill="#cf222e" text-anchor="middle">（ゲストの率がなければエラー）</text>
+<rect x="890" y="655" width="220" height="140" rx="10" fill="#ffffff" stroke="#0969da" stroke-width="2"/>
+<text x="1000" y="690" font-size="16" font-weight="bold" fill="#1f2328" text-anchor="middle">AppConfig Agent</text>
+<text x="1000" y="716" font-size="13" font-weight="normal" fill="#1f2328" text-anchor="middle">（Lambda 拡張）</text>
+<text x="1000" y="746" font-size="13" font-weight="normal" fill="#1f2328" text-anchor="middle">人の ID ごとに、</text>
+<text x="1000" y="768" font-size="13" font-weight="normal" fill="#1f2328" text-anchor="middle">新旧どちらを返すか決める</text>
+<polyline points="780,690 888,690" fill="none" stroke="#1a7f37" stroke-width="2.5" marker-end="url(#ag)"/>
+<text x="835" y="680" font-size="12" font-weight="normal" fill="#1a7f37" text-anchor="middle">Entity-Id</text>
+<polyline points="890,755 782,755" fill="none" stroke="#1a7f37" stroke-width="2.5" marker-end="url(#ag)"/>
+<text x="835" y="776" font-size="12" font-weight="normal" fill="#1a7f37" text-anchor="middle">フラグの値</text>
+<rect x="1230" y="530" width="300" height="292" rx="10" fill="#ffffff" stroke="#57606a" stroke-width="2"/>
+<text x="1380" y="565" font-size="18" font-weight="bold" fill="#1f2328" text-anchor="middle">Amazon CloudWatch</text>
+<rect x="1250" y="590" width="260" height="95" rx="6" fill="#f6f8fa" stroke="#57606a" stroke-width="1.5"/>
+<text x="1380" y="620" font-size="15" font-weight="bold" fill="#1f2328" text-anchor="middle">メトリクス Errors</text>
+<text x="1380" y="645" font-size="13" font-weight="normal" fill="#1f2328" text-anchor="middle">関数のエラーを</text>
+<text x="1380" y="666" font-size="13" font-weight="normal" fill="#1f2328" text-anchor="middle">60 秒ごとに合計する</text>
+<rect x="1250" y="718" width="260" height="90" rx="6" fill="#ffebe9" stroke="#cf222e" stroke-width="1.5"/>
+<text x="1380" y="747" font-size="15" font-weight="bold" fill="#1f2328" text-anchor="middle">アラーム</text>
+<text x="1380" y="772" font-size="13" font-weight="normal" fill="#1f2328" text-anchor="middle">1 件でもエラーがあれば</text>
+<text x="1380" y="793" font-size="13" font-weight="normal" fill="#1f2328" text-anchor="middle">ALARM にする</text>
+<polyline points="1380,685 1380,716" fill="none" stroke="#57606a" stroke-width="2.5" marker-end="url(#an)"/>
+<polyline points="380,250 508,250" fill="none" stroke="#57606a" stroke-width="2.5" marker-end="url(#an)"/>
+<text x="440" y="240" font-size="13" font-weight="normal" fill="#57606a" text-anchor="middle">公開の開始</text>
+<polyline points="380,690 508,690" fill="none" stroke="#57606a" stroke-width="2.5" marker-end="url(#an)"/>
+<text x="440" y="680" font-size="13" font-weight="normal" fill="#57606a" text-anchor="middle">注文</text>
+<polyline points="1000,440 1000,653" fill="none" stroke="#1a7f37" stroke-width="2.5" marker-end="url(#ag)"/>
+<text x="1012" y="480" font-size="14" font-weight="bold" fill="#1a7f37" text-anchor="start">公開中の設定</text>
+<text x="1012" y="502" font-size="13" font-weight="normal" fill="#1a7f37" text-anchor="start">（Agent が 15 秒ごとに問い合わせ）</text>
+<polyline points="665,795 665,856 1190,856 1190,640 1248,640" fill="none" stroke="#cf222e" stroke-width="2.5" stroke-dasharray="8 6" marker-end="url(#ar)"/>
+<circle cx="860" cy="856" r="13" fill="#ffffff" stroke="#cf222e" stroke-width="2.5"/><path d="M854,850 L866,862 M866,850 L854,862" stroke="#cf222e" stroke-width="3"/>
+<text x="890" y="846" font-size="13" font-weight="bold" fill="#cf222e" text-anchor="start">ゲストの注文のエラー</text>
+<polyline points="1530,763 1553,763 1553,290 1152,290" fill="none" stroke="#cf222e" stroke-width="2.5" stroke-dasharray="8 6" marker-end="url(#ar)"/>
+<text x="1350" y="280" font-size="14" font-weight="bold" fill="#cf222e" text-anchor="middle">ALARM を見て、前の版に戻す</text>
+<circle cx="1553" cy="450" r="13" fill="#ffffff" stroke="#cf222e" stroke-width="2.5"/><path d="M1547,444 L1559,456 M1559,444 L1547,456" stroke="#cf222e" stroke-width="3"/>
+<polyline points="60,925 120,925" fill="none" stroke="#1a7f37" stroke-width="2.5" marker-end="url(#ag)"/>
+<text x="132" y="930" font-size="14" font-weight="normal" fill="#1f2328" text-anchor="start">正常な設定の受け渡し</text>
+<polyline points="330,925 420,925" fill="none" stroke="#cf222e" stroke-width="2.5" stroke-dasharray="8 6" marker-end="url(#ar)"/>
+<circle cx="360" cy="925" r="13" fill="#ffffff" stroke="#cf222e" stroke-width="2.5"/><path d="M354,919 L366,931 M366,919 L354,931" stroke="#cf222e" stroke-width="3"/>
+<text x="432" y="930" font-size="14" font-weight="normal" fill="#1f2328" text-anchor="start">不具合によるエラーと、公開の停止</text>
+<polyline points="720,925 780,925" fill="none" stroke="#57606a" stroke-width="2.5" marker-end="url(#an)"/>
+<text x="792" y="930" font-size="14" font-weight="normal" fill="#1f2328" text-anchor="start">公開の開始、注文、集計の流れ</text>
+</svg>
