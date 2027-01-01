@@ -1,0 +1,6 @@
+# 計画のバイナリと JSON（手順の中で作る）
+.plan/
+# Lambda のコードをまとめた zip（terraform が作る）
+sample/.build/
+# uv の仮想環境
+.venv/

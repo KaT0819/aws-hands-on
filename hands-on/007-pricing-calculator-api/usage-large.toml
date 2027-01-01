@@ -1,0 +1,38 @@
+# 段階の境目をまたぐ使用量の例。compare_price_list.py で、API の額と料金表から計算した額を比べるために使う。
+
+# 1 か月の時間。時間で料金がかかるものに掛ける。
+hours_per_month = 730
+
+# アカウント全体でまとめて料金が決まるもの。
+[shared]
+# インターネットへ出ていくデータの量（GB）
+internet_out_gb = 20_000
+
+# リソースごとの使用量。名前は、計画に出てくるリソースのアドレスと同じにする。
+[resources."aws_lambda_function.api"]
+requests = 100_000
+average_ms = 200
+
+[resources."aws_dynamodb_table.items"]
+read_units = 200_000
+write_units = 100_000
+storage_gb = 30
+
+[resources."aws_s3_bucket.files"]
+storage_gb = 102_400
+# PUT、COPY、POST、LIST の回数
+put_requests = 10_000
+# GET と、そのほかの回数
+get_requests = 100_000
+
+[resources."aws_cloudwatch_log_group.api"]
+ingested_gb = 1
+stored_gb = 1
+
+[resources."aws_nat_gateway.main[0]"]
+# NAT ゲートウェイを通るデータの量（GB）。行きと帰りの両方を数える
+processed_gb = 10
+
+[resources."aws_db_instance.main[0]"]
+# 無料の範囲（DB のストレージと同じ量）を超える、バックアップの量（GB）
+chargeable_backup_gb = 0
