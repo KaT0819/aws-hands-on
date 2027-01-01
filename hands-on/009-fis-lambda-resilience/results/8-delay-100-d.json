@@ -1,0 +1,65 @@
+{
+  "status": "completed",
+  "minutes": 3,
+  "action_seconds": 179.8,
+  "before": {
+    "fallback": {
+      "count": 21,
+      "ok": 21,
+      "shown": 21,
+      "ok_rate": 100.0,
+      "p50_ms": 119.64,
+      "p95_ms": 122.07,
+      "attempts_per_page": 1.0
+    },
+    "fallback-no-retry": {
+      "count": 21,
+      "ok": 21,
+      "shown": 21,
+      "ok_rate": 100.0,
+      "p50_ms": 120.19,
+      "p95_ms": 126.19,
+      "attempts_per_page": 1.0
+    },
+    "fallback-retry-errors": {
+      "count": 21,
+      "ok": 21,
+      "shown": 21,
+      "ok_rate": 100.0,
+      "p50_ms": 119.05,
+      "p95_ms": 122.39,
+      "attempts_per_page": 1.0
+    }
+  },
+  "during": {
+    "fallback-no-retry": {
+      "count": 19,
+      "ok": 19,
+      "shown": 0,
+      "ok_rate": 100.0,
+      "p50_ms": 532.36,
+      "p95_ms": 542.64,
+      "attempts_per_page": 1.0
+    },
+    "fallback-retry-errors": {
+      "count": 19,
+      "ok": 19,
+      "shown": 0,
+      "ok_rate": 100.0,
+      "p50_ms": 533.51,
+      "p95_ms": 543.82,
+      "attempts_per_page": 1.0
+    },
+    "fallback": {
+      "count": 19,
+      "ok": 19,
+      "shown": 0,
+      "ok_rate": 100.0,
+      "p50_ms": 1871.81,
+      "p95_ms": 1921.08,
+      "attempts_per_page": 3.0
+    }
+  },
+  "onset": null,
+  "recovery_s": null
+}

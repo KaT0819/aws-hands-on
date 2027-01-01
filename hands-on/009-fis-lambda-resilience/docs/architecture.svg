@@ -1,0 +1,75 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1620 960" width="1620" height="960" role="img" aria-labelledby="t d" font-family="'Hiragino Sans','Hiragino Kaku Gothic ProN','Noto Sans JP','Noto Sans CJK JP','Yu Gothic','Meiryo',sans-serif">
+<title id="t">FIS で、おすすめの関数に障害を起こす構成</title>
+<desc id="d">実行する PC から us-west-2 の商品ページの関数を呼ぶ。商品ページの関数は、おすすめの関数を呼ぶ。待つのは 0.5 秒までで、エラーのときだけ、合わせて 3 回まで呼び、取れなければおすすめなしで表示する。FIS は、障害の設定を S3 に書き、おすすめの関数に付けた拡張がそれを読んで、応答を遅くするか失敗させる。商品ページのエラーが増えると、CloudWatch のアラームが実験を止める。</desc>
+<defs>
+<marker id="ag" markerWidth="10" markerHeight="10" refX="9" refY="5" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#1a7f37"/></marker>
+<marker id="ar" markerWidth="10" markerHeight="10" refX="9" refY="5" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#cf222e"/></marker>
+<marker id="an" markerWidth="10" markerHeight="10" refX="9" refY="5" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#57606a"/></marker>
+</defs>
+<rect x="0" y="0" width="1620" height="960" fill="#ffffff"/>
+<text x="40" y="52" font-size="24" font-weight="bold" fill="#1f2328" text-anchor="start">FIS で、おすすめの関数に障害を起こす構成（ハンズオン 009）</text>
+<rect x="40" y="90" width="330" height="790" rx="10" fill="#f6f8fa" stroke="#57606a" stroke-width="2"/>
+<text x="60" y="125" font-size="20" font-weight="bold" fill="#1f2328" text-anchor="start">実行する PC</text>
+<rect x="60" y="190" width="290" height="150" rx="10" fill="#ffffff" stroke="#57606a" stroke-width="2"/>
+<text x="80" y="228" font-size="18" font-weight="bold" fill="#1f2328" text-anchor="start">run_experiment.py</text>
+<text x="80" y="258" font-size="14" font-weight="normal" fill="#1f2328" text-anchor="start">商品ページを呼び続けながら、</text>
+<text x="80" y="280" font-size="14" font-weight="normal" fill="#1f2328" text-anchor="start">実験を始めて、表示できた割合と</text>
+<text x="80" y="302" font-size="14" font-weight="normal" fill="#1f2328" text-anchor="start">表示の時間を測る</text>
+<rect x="60" y="690" width="290" height="110" rx="10" fill="#ffffff" stroke="#57606a" stroke-width="2"/>
+<text x="80" y="728" font-size="18" font-weight="bold" fill="#1f2328" text-anchor="start">Terraform</text>
+<text x="80" y="758" font-size="14" font-weight="normal" fill="#1f2328" text-anchor="start">関数・バケット・アラーム・</text>
+<text x="80" y="780" font-size="14" font-weight="normal" fill="#1f2328" text-anchor="start">実験テンプレートを作る</text>
+<rect x="430" y="90" width="1150" height="790" rx="10" fill="#fff8f0" stroke="#d4730b" stroke-width="2"/>
+<text x="450" y="125" font-size="20" font-weight="bold" fill="#1f2328" text-anchor="start">AWS（us-west-2 オレゴン）</text>
+<rect x="470" y="170" width="400" height="200" rx="10" fill="#ffffff" stroke="#57606a" stroke-width="2"/>
+<text x="490" y="205" font-size="18" font-weight="bold" fill="#1f2328" text-anchor="start">商品ページの関数（Lambda）</text>
+<text x="490" y="232" font-size="14" font-weight="normal" fill="#1f2328" text-anchor="start">おすすめが取れないときの備え（完成形）</text>
+<rect x="490" y="250" width="360" height="100" rx="10" fill="#ddf4ff" stroke="#0969da" stroke-width="2"/>
+<text x="510" y="278" font-size="14" font-weight="normal" fill="#1f2328" text-anchor="start">待つ時間の上限：0.5 秒</text>
+<text x="510" y="304" font-size="14" font-weight="normal" fill="#1f2328" text-anchor="start">エラーのときだけ再試行（呼ぶのは 3 回まで）</text>
+<text x="510" y="330" font-size="14" font-weight="normal" fill="#1f2328" text-anchor="start">取れなければ、おすすめなしで表示</text>
+<rect x="1150" y="170" width="390" height="200" rx="10" fill="#ffffff" stroke="#57606a" stroke-width="2"/>
+<text x="1170" y="205" font-size="18" font-weight="bold" fill="#1f2328" text-anchor="start">おすすめの関数（Lambda）</text>
+<text x="1170" y="232" font-size="14" font-weight="normal" fill="#1f2328" text-anchor="start">障害を起こす対象は、この関数だけ</text>
+<rect x="1170" y="250" width="350" height="100" rx="10" fill="#ffebe9" stroke="#cf222e" stroke-width="2" stroke-dasharray="6 4"/>
+<text x="1190" y="282" font-size="15" font-weight="bold" fill="#1f2328" text-anchor="start">FIS の拡張（Lambda のレイヤー）</text>
+<text x="1190" y="308" font-size="14" font-weight="normal" fill="#1f2328" text-anchor="start">設定を読み、関数の開始を遅らせる、</text>
+<text x="1190" y="330" font-size="14" font-weight="normal" fill="#1f2328" text-anchor="start">または結果をエラーに変える</text>
+<rect x="1150" y="500" width="390" height="90" rx="10" fill="#ffffff" stroke="#57606a" stroke-width="2"/>
+<text x="1345" y="538" font-size="16" font-weight="bold" fill="#1f2328" text-anchor="middle">Amazon S3</text>
+<text x="1345" y="564" font-size="14" font-weight="normal" fill="#1f2328" text-anchor="middle">障害の設定（FisConfigs/）</text>
+<rect x="1150" y="690" width="390" height="140" rx="10" fill="#ffffff" stroke="#57606a" stroke-width="2"/>
+<text x="1345" y="728" font-size="16" font-weight="bold" fill="#1f2328" text-anchor="middle">AWS Fault Injection Service</text>
+<text x="1345" y="756" font-size="14" font-weight="normal" fill="#1f2328" text-anchor="middle">実験テンプレート</text>
+<text x="1345" y="780" font-size="14" font-weight="normal" fill="#1f2328" text-anchor="middle">対象：おすすめの関数の ARN</text>
+<text x="1345" y="804" font-size="14" font-weight="normal" fill="#1f2328" text-anchor="middle">障害の種類・割合・長さ・止める条件</text>
+<rect x="470" y="500" width="400" height="110" rx="10" fill="#ffffff" stroke="#57606a" stroke-width="2"/>
+<text x="670" y="538" font-size="16" font-weight="bold" fill="#1f2328" text-anchor="middle">Amazon CloudWatch</text>
+<text x="670" y="564" font-size="14" font-weight="normal" fill="#1f2328" text-anchor="middle">商品ページのエラーの件数と、</text>
+<text x="670" y="586" font-size="14" font-weight="normal" fill="#1f2328" text-anchor="middle">実験を止めるアラーム</text>
+<polyline points="350,230 468,230" fill="none" stroke="#1a7f37" stroke-width="2.5" marker-end="url(#ag)"/>
+<text x="410" y="218" font-size="14" font-weight="bold" fill="#1a7f37" text-anchor="middle">表示</text>
+<polyline points="870,210 1148,210" fill="none" stroke="#1a7f37" stroke-width="2.5" marker-end="url(#ag)"/>
+<text x="1010" y="198" font-size="14" font-weight="bold" fill="#1a7f37" text-anchor="middle">正常：おすすめを取得</text>
+<polyline points="1150,300 872,300" fill="none" stroke="#cf222e" stroke-width="2.5" stroke-dasharray="8 6" marker-end="url(#ar)"/>
+<circle cx="1010" cy="300" r="13" fill="#ffffff" stroke="#cf222e" stroke-width="2.5"/><path d="M1004,294 L1016,306 M1016,294 L1004,306" stroke="#cf222e" stroke-width="3"/>
+<text x="1010" y="278" font-size="14" font-weight="bold" fill="#cf222e" text-anchor="middle">障害：応答が遅い、または失敗</text>
+<polyline points="350,320 395,320 395,760 1148,760" fill="none" stroke="#57606a" stroke-width="2.5" marker-end="url(#an)"/>
+<text x="770" y="748" font-size="14" font-weight="normal" fill="#57606a" text-anchor="middle">実験を開始</text>
+<polyline points="1345,690 1345,592" fill="none" stroke="#57606a" stroke-width="2.5" marker-end="url(#an)"/>
+<text x="1357" y="648" font-size="14" font-weight="normal" fill="#57606a" text-anchor="start">設定を書く</text>
+<polyline points="1345,500 1345,372" fill="none" stroke="#57606a" stroke-width="2.5" marker-end="url(#an)"/>
+<text x="1357" y="442" font-size="14" font-weight="normal" fill="#57606a" text-anchor="start">拡張が定期的に読む</text>
+<polyline points="670,370 670,498" fill="none" stroke="#57606a" stroke-width="2.5" marker-end="url(#an)"/>
+<text x="682" y="442" font-size="14" font-weight="normal" fill="#57606a" text-anchor="start">エラーの件数</text>
+<polyline points="870,555 1010,555 1010,720 1148,720" fill="none" stroke="#cf222e" stroke-width="2.5" stroke-dasharray="8 6" marker-end="url(#ar)"/>
+<circle cx="1010" cy="640" r="13" fill="#ffffff" stroke="#cf222e" stroke-width="2.5"/><path d="M1004,634 L1016,646 M1016,634 L1004,646" stroke="#cf222e" stroke-width="3"/>
+<text x="986" y="645" font-size="14" font-weight="bold" fill="#cf222e" text-anchor="end">アラームで実験を停止</text>
+<polyline points="60,925 120,925" fill="none" stroke="#1a7f37" stroke-width="2.5" marker-end="url(#ag)"/>
+<text x="132" y="930" font-size="14" font-weight="normal" fill="#1f2328" text-anchor="start">正常な呼び出し</text>
+<polyline points="290,925 350,925" fill="none" stroke="#cf222e" stroke-width="2.5" stroke-dasharray="8 6"/>
+<circle cx="320" cy="925" r="13" fill="#ffffff" stroke="#cf222e" stroke-width="2.5"/><path d="M314,919 L326,931 M326,919 L314,931" stroke="#cf222e" stroke-width="3"/>
+<text x="362" y="930" font-size="14" font-weight="normal" fill="#1f2328" text-anchor="start">障害、または実験の停止</text>
+<polyline points="580,925 640,925" fill="none" stroke="#57606a" stroke-width="2.5" marker-end="url(#an)"/>
+<text x="652" y="930" font-size="14" font-weight="normal" fill="#1f2328" text-anchor="start">実験の開始、設定、メトリクスの流れ</text>
+</svg>

@@ -1,0 +1,104 @@
+{
+  "status": "completed",
+  "minutes": 2,
+  "action_seconds": 120.0,
+  "before": {
+    "none": {
+      "count": 17,
+      "ok": 17,
+      "shown": 17,
+      "ok_rate": 100.0,
+      "p50_ms": 117.86,
+      "p95_ms": 125.2,
+      "attempts_per_page": 1.0
+    },
+    "timeout": {
+      "count": 17,
+      "ok": 17,
+      "shown": 17,
+      "ok_rate": 100.0,
+      "p50_ms": 117.75,
+      "p95_ms": 122.13,
+      "attempts_per_page": 1.0
+    },
+    "retry": {
+      "count": 16,
+      "ok": 16,
+      "shown": 16,
+      "ok_rate": 100.0,
+      "p50_ms": 117.59,
+      "p95_ms": 119.59,
+      "attempts_per_page": 1.0
+    },
+    "fallback": {
+      "count": 16,
+      "ok": 16,
+      "shown": 16,
+      "ok_rate": 100.0,
+      "p50_ms": 117.94,
+      "p95_ms": 120.97,
+      "attempts_per_page": 1.0
+    },
+    "fallback-no-retry": {
+      "count": 16,
+      "ok": 16,
+      "shown": 16,
+      "ok_rate": 100.0,
+      "p50_ms": 117.07,
+      "p95_ms": 125.25,
+      "attempts_per_page": 1.0
+    }
+  },
+  "during": {
+    "retry": {
+      "count": 19,
+      "ok": 0,
+      "shown": 0,
+      "ok_rate": 0.0,
+      "p50_ms": 757.89,
+      "p95_ms": 780.4,
+      "attempts_per_page": 3.0
+    },
+    "fallback": {
+      "count": 19,
+      "ok": 19,
+      "shown": 0,
+      "ok_rate": 100.0,
+      "p50_ms": 747.55,
+      "p95_ms": 779.96,
+      "attempts_per_page": 3.0
+    },
+    "fallback-no-retry": {
+      "count": 19,
+      "ok": 19,
+      "shown": 0,
+      "ok_rate": 100.0,
+      "p50_ms": 147.54,
+      "p95_ms": 163.78,
+      "attempts_per_page": 1.0
+    },
+    "none": {
+      "count": 19,
+      "ok": 0,
+      "shown": 0,
+      "ok_rate": 0.0,
+      "p50_ms": 153.53,
+      "p95_ms": 231.09,
+      "attempts_per_page": 1.0
+    },
+    "timeout": {
+      "count": 19,
+      "ok": 0,
+      "shown": 0,
+      "ok_rate": 0.0,
+      "p50_ms": 150.66,
+      "p95_ms": 162.15,
+      "attempts_per_page": 1.0
+    }
+  },
+  "onset": {
+    "first_affected_s": 38.4,
+    "last_healthy_s": 35.8
+  },
+  "recovery_s": 0
+}

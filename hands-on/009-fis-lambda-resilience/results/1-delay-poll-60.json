@@ -1,0 +1,32 @@
+{
+  "status": "completed",
+  "minutes": 3,
+  "action_seconds": 180.7,
+  "before": {
+    "none": {
+      "count": 124,
+      "ok": 124,
+      "shown": 124,
+      "ok_rate": 100.0,
+      "p50_ms": 118.71,
+      "p95_ms": 123.82,
+      "attempts_per_page": 1.0
+    }
+  },
+  "during": {
+    "none": {
+      "count": 98,
+      "ok": 98,
+      "shown": 98,
+      "ok_rate": 100.0,
+      "p50_ms": 2118.18,
+      "p95_ms": 2126.43,
+      "attempts_per_page": 1.0
+    }
+  },
+  "onset": {
+    "first_affected_s": 28.7,
+    "last_healthy_s": 28.5
+  },
+  "recovery_s": 0
+}

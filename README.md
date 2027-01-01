@@ -10,6 +10,7 @@ AWS の新しいサービスと機能を、実際に動かして確かめるた�
 | 002 | [Strands Box でエージェントをサンドボックスの中で動かす](hands-on/002-strands-box-agentcore/) | Amazon Bedrock AgentCore、Strands Box（プレビュー） | 確認済み（ローカル実行での拒否、許可後の成功、デプロイ先の成功と拒否、拒否のログ）。リソースは削除済み |
 | 003 | [IAM のエージェント ID で、同じ IAM ロールのエージェントを見分ける](hands-on/003-iam-agent-identity/) | AWS IAM（Agent and workload identity、プレビュー）、Amazon Bedrock AgentCore Runtime | 確認済み（同じロールの 2 つの Runtime の許可と拒否、ID なしの認証情報の拒否、CloudTrail の記録）。リソースは削除済み |
 | 004 | [AgentCore の時系列ポリシーで、操作の履歴に基づいて許可と拒否を決める](hands-on/004-agentcore-temporal-policy/) | Amazon Bedrock AgentCore（Gateway、Policy） | 確認済み（承認の前の支払いの拒否、承認のあとの許可、別の請求と 2 回目の支払いの拒否、セッション ID を変えた場合の拒否）。リソースは削除済み |
+| 009 | [Fault Injection Service で、わざと障害を起こして、備えが効くかを確かめる](hands-on/009-fis-lambda-resilience/) | AWS Fault Injection Service、AWS Lambda、Amazon CloudWatch | 確認済み（おすすめの関数の遅延とエラー、上限・再試行・代わりの表示の比較、止める条件での自動停止）。リソースは削除済み |
 
 ## 構成
 

@@ -1,0 +1,24 @@
+{
+  "status": "stopped",
+  "minutes": 1,
+  "action_seconds": 28.1,
+  "before": {
+    "none": {
+      "count": 76,
+      "ok": 76,
+      "shown": 76,
+      "ok_rate": 100.0,
+      "p50_ms": 118.39,
+      "p95_ms": 122.05,
+      "attempts_per_page": 1.0
+    }
+  },
+  "during": {},
+  "onset": {
+    "first_affected_s": 9.8,
+    "last_healthy_s": 9.5
+  },
+  "recovery_s": 1.6,
+  "alarm_after_s": 26.9,
+  "stopped_after_s": 28.1
+}

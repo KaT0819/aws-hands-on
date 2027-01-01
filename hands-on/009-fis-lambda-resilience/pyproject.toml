@@ -1,0 +1,16 @@
+# このハンズオンの Python の環境（uv で管理する）と、pytest の設定。
+[project]
+name = "fis-lambda-resilience-hands-on"
+version = "0.1.0"
+description = "AWS Fault Injection Service で Lambda の関数に障害を起こし、呼び出す側の備えを確かめるハンズオン"
+requires-python = ">=3.15"
+# boto3 は、商品ページの関数の呼び出しと、FIS の実験の開始・状態の確認に使う。
+dependencies = ["boto3"]
+
+[dependency-groups]
+# テストは AWS を呼ばない。
+dev = ["pytest>=8,<10"]
+
+[tool.pytest.ini_options]
+# テストを探す場所。.venv と infra/.terraform を探さないようにする。
+testpaths = ["tests"]

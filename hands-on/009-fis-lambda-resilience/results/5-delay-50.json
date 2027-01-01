@@ -1,0 +1,103 @@
+{
+  "status": "completed",
+  "minutes": 3,
+  "action_seconds": 180.0,
+  "before": {
+    "none": {
+      "count": 16,
+      "ok": 16,
+      "shown": 16,
+      "ok_rate": 100.0,
+      "p50_ms": 119.2,
+      "p95_ms": 126.44,
+      "attempts_per_page": 1.0
+    },
+    "timeout": {
+      "count": 15,
+      "ok": 15,
+      "shown": 15,
+      "ok_rate": 100.0,
+      "p50_ms": 119.13,
+      "p95_ms": 126.61,
+      "attempts_per_page": 1.0
+    },
+    "retry": {
+      "count": 15,
+      "ok": 15,
+      "shown": 15,
+      "ok_rate": 100.0,
+      "p50_ms": 119.69,
+      "p95_ms": 125.65,
+      "attempts_per_page": 1.0
+    },
+    "fallback": {
+      "count": 15,
+      "ok": 15,
+      "shown": 15,
+      "ok_rate": 100.0,
+      "p50_ms": 120.67,
+      "p95_ms": 126.52,
+      "attempts_per_page": 1.0
+    },
+    "fallback-no-retry": {
+      "count": 15,
+      "ok": 15,
+      "shown": 15,
+      "ok_rate": 100.0,
+      "p50_ms": 119.06,
+      "p95_ms": 122.64,
+      "attempts_per_page": 1.0
+    }
+  },
+  "during": {
+    "fallback-no-retry": {
+      "count": 21,
+      "ok": 21,
+      "shown": 10,
+      "ok_rate": 100.0,
+      "p50_ms": 504.21,
+      "p95_ms": 506.07,
+      "attempts_per_page": 1.0
+    },
+    "none": {
+      "count": 21,
+      "ok": 21,
+      "shown": 21,
+      "ok_rate": 100.0,
+      "p50_ms": 2118.58,
+      "p95_ms": 2124.91,
+      "attempts_per_page": 1.0
+    },
+    "timeout": {
+      "count": 21,
+      "ok": 11,
+      "shown": 11,
+      "ok_rate": 52.4,
+      "p50_ms": 163.43,
+      "p95_ms": 539.1,
+      "attempts_per_page": 1.0
+    },
+    "retry": {
+      "count": 21,
+      "ok": 20,
+      "shown": 20,
+      "ok_rate": 95.2,
+      "p50_ms": 152.31,
+      "p95_ms": 1518.38,
+      "attempts_per_page": 1.71
+    },
+    "fallback": {
+      "count": 20,
+      "ok": 20,
+      "shown": 18,
+      "ok_rate": 100.0,
+      "p50_ms": 121.75,
+      "p95_ms": 1866.73,
+      "attempts_per_page": 1.6
+    }
+  },
+  "onset": {
+    "first_affected_s": 17.0
+  },
+  "recovery_s": 0
+}
